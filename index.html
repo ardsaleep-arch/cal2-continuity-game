@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>นักตรวจพื้นผิว — 1.7 ความต่อเนื่อง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&family=Kanit:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+:root{
+  --bg:#fbf7f0; --card:#ffffff; --ink:#23262f; --muted:#6b6f7b; --line:#e7e1d6;
+  --pri:#0f6e78; --pri-2:#0b5560; --ok:#1f8a4c; --ok-bg:#e6f5ec; --bad:#c0392b; --bad-bg:#fdecea;
+  --gold:#e0a100; --shadow:0 2px 10px rgba(40,30,10,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Sarabun","Thonburi","Leelawadee UI",sans-serif;font-size:18px;line-height:1.55}
+h1,h2,h3{font-family:"Kanit","Sarabun",sans-serif;font-weight:600;line-height:1.3;margin:.2em 0 .4em}
+button{font:inherit;cursor:pointer}
+.wrapper{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+.screen{display:none}.screen.on{display:block}
+.muted{color:var(--muted);font-size:.9em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+.btn{border:0;border-radius:10px;padding:10px 18px;background:var(--pri);color:#fff;font-weight:600}
+.btn:hover{background:var(--pri-2)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:transparent;color:var(--pri);border:1.5px solid var(--pri)}
+.btn.ghost:hover{background:#e8f3f4}
+
+/* ---------- menu ---------- */
+.hero{text-align:center;margin:10px 0 18px}
+.hero .tag{display:inline-block;background:#e8f3f4;color:var(--pri);border-radius:99px;padding:2px 12px;font-size:.85em;font-weight:600}
+.hero h1{font-size:2rem;margin-top:.3em}
+.idea{border-left:5px solid var(--gold);background:#fffaf0}
+.idea ol,.idea ul{margin:.3em 0 .2em;padding-left:1.4em}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:18px}
+.mode{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);transition:transform .12s,border-color .12s;color:var(--ink)}
+.mode:hover{transform:translateY(-2px);border-color:var(--pri)}
+.mode .ico{font-size:1.9rem}
+.mode h3{margin:.2em 0 .15em;font-size:1.15rem}
+.mode p{margin:0;color:var(--muted);font-size:.92em}
+.mode .best{margin-top:8px;font-size:.88em;color:var(--muted)}
+.stars{color:var(--gold);letter-spacing:2px}
+.menu-foot{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+
+/* ---------- play ---------- */
+.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.topbar .title{font-family:"Kanit";font-weight:600;font-size:1.1rem;flex:1;min-width:180px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 12px;font-weight:600;font-size:.95em;white-space:nowrap}
+.combo{color:#b35a00}
+.problem-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.problem-bar .fx{font-size:1.25rem;overflow-x:auto;max-width:100%}
+.intro{margin-top:10px}
+.intro table{border-collapse:collapse;margin:6px 0;font-size:.95em}
+.intro td,.intro th{border-bottom:1px solid var(--line);padding:3px 12px;text-align:left}
+.stage{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:16px;margin-top:14px;align-items:start}
+@media (max-width:720px){.stage{grid-template-columns:1fr}}
+.side{display:flex;flex-direction:column;align-items:center;gap:8px}
+.surf svg{width:100%;max-width:260px;height:auto;display:block}
+.surf-cap{font-size:.9em;color:var(--muted);text-align:center}
+.surf-cap.ok{color:var(--ok);font-weight:600}
+.surf-cap.bad{color:var(--bad);font-weight:600}
+.gates{width:100%;border-top:1px dashed var(--line);padding-top:6px}
+.gate{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:8px;font-size:.92em;margin:2px 0}
+.gate .ic{width:1.6em;text-align:center}
+.gate.pass{background:var(--ok-bg)}
+.gate.fail{background:var(--bad-bg)}
+.gate.skip{color:var(--muted)}
+.stamp{animation:stamp .4s}
+@keyframes stamp{0%{transform:scale(1.4);opacity:.3}100%{transform:scale(1);opacity:1}}
+.got{width:100%;font-size:.95em}
+.got h4{margin:.2em 0;font-family:"Kanit";font-weight:500;font-size:.95em;color:var(--muted)}
+.got .line{background:#f4f8f8;border-radius:8px;padding:4px 10px;margin:4px 0;overflow-x:auto}
+.got img{width:100%;max-width:200px;display:block;margin:0 auto;border-radius:8px}
+.qcard .step{font-size:.85em;color:var(--pri);font-weight:600}
+.qcard .q{font-size:1.1rem;margin:.2em 0 .7em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{position:relative;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px 14px 12px 40px;min-height:60px;display:flex;align-items:center;font-size:1.05rem;color:var(--ink);overflow-x:auto}
+.opt .k{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:6px;background:#eef0f3;color:var(--muted);font-size:.75rem;display:flex;align-items:center;justify-content:center;font-weight:700}
+.opt.img{padding:8px;justify-content:center}
+.opt.img .k{top:10px;transform:none}
+.opt.img img{width:100%;max-width:230px;border-radius:8px}
+.opt:hover:not(:disabled){border-color:var(--pri)}
+.opt.correct{border-color:var(--ok);background:var(--ok-bg)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-bg);opacity:.75;cursor:not-allowed}
+.opt.reveal{border-color:var(--ok);border-style:dashed}
+.feedback{min-height:2.2em;margin-top:12px;padding:8px 12px;border-radius:10px;display:none}
+.feedback.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.feedback.bad{display:block;background:var(--bad-bg);color:#8e2a20}
+.feedback .why{color:var(--ink);margin-top:4px}
+.feedback .btn{margin-top:8px}
+.timer{height:6px;background:#eee;border-radius:99px;overflow:hidden;margin:6px 0 10px;display:none}
+.timer>div{height:100%;background:var(--gold);width:100%;transition:width .1s linear}
+.done{text-align:center}
+.done .big{font-size:1.2rem;margin:.4em 0;overflow-x:auto}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.roadmap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px;font-size:.85em}
+.roadmap .chip{border:1.5px solid var(--line);border-radius:99px;padding:1px 10px;color:var(--muted);background:#fff;white-space:nowrap}
+.roadmap .chip.past{border-color:var(--ok);color:var(--ok);background:var(--ok-bg)}
+.roadmap .chip.now{border-color:var(--pri);color:#fff;background:var(--pri);font-weight:600}
+.roadmap .arr{color:#c5bfb3}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0}
+.legend div{display:flex;gap:10px;align-items:center}
+.legend svg{flex:none}
+
+/* ---------- summary ---------- */
+.sum-head{text-align:center}
+.sum-head .stars{font-size:2.4rem}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0 16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 18px;text-align:center}
+.stat b{display:block;font-size:1.4rem;font-family:"Kanit"}
+.mist{border-left:4px solid var(--bad);margin:10px 0}
+.mist .row{margin:3px 0;overflow-x:auto}
+.mist .lab{display:inline-block;min-width:110px;color:var(--muted);font-size:.9em;vertical-align:top}
+.mist img{width:150px;border-radius:6px;border:1px solid var(--line);vertical-align:top}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(20,20,30,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:10}
+.modal.on{display:flex}
+.modal .card{max-width:860px;width:100%}
+.modal h3{color:var(--pri);margin-top:1em}
+.modal li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- ================= MENU ================= -->
+<section id="menu" class="screen on">
+  <div class="hero">
+    <span class="tag">0201114 แคลคูลัส 2 · หัวข้อ 1.7</span>
+    <h1>🔍 นักตรวจพื้นผิว</h1>
+    <div class="muted">ความต่อเนื่องของฟังก์ชันสองตัวแปร</div>
+  </div>
+
+  <div class="card idea">
+    <b>เข้าใจแบบง่าย:</b> ฟังก์ชันต่อเนื่องที่จุดหนึ่ง หมายความว่าพื้นผิว ณ จุดนั้น
+    <b>ไม่มีรู ไม่มีรอยฉีก และไม่มีการกระโดด</b> คุณคือนักตรวจพื้นผิว ต้องผ่านด่านตรวจให้ครบ 3 ด่าน
+    <ol>
+      <li><span data-tex="f(a,b)"></span> หาค่าได้ <span class="muted">(ไม่มีรู)</span></li>
+      <li><span data-tex="\lim_{(x,y)\to(a,b)}f(x,y)"></span> มีค่า <span class="muted">(ไม่ฉีก ไม่กระโดด)</span></li>
+      <li><span data-tex="\lim_{(x,y)\to(a,b)}f(x,y)=f(a,b)"></span> <span class="muted">(จุดอยู่ตรงที่ของมัน ไม่ลอยออกไป)</span></li>
+    </ol>
+    ในทางปฏิบัติ ฟังก์ชันที่สร้างจากพหุนาม <span data-tex="e^x"></span>, <span data-tex="\sin"></span>, <span data-tex="\cos"></span>, <span data-tex="\ln"></span> และราก
+    ต่อเนื่องทุกจุดในโดเมนของมัน จุดที่ต้องตรวจละเอียดจึงมีเพียง<b>จุดที่นิยามแยกเป็นช่วง</b>และ<b>จุดที่ขอบโดเมน</b>
+    ตอบถูกหนึ่งขั้น = ปะรอยรั่วบนพื้นผิวได้หนึ่งชิ้น!
+  </div>
+
+  <div class="modes" id="modes"></div>
+
+  <div class="menu-foot">
+    <button class="btn ghost" onclick="openFormulas()">📘 สรุปนิยามและทฤษฎีบท</button>
+    <button class="btn ghost" onclick="resetBest()">ล้างสถิติ</button>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:14px">กดปุ่ม 1–4 บนแป้นพิมพ์เพื่อเลือกคำตอบ และ Enter เพื่อไปข้อถัดไป</p>
+</section>
+
+<!-- ================= BRIEF ================= -->
+<section id="brief" class="screen">
+  <div class="card">
+    <h2 id="briefTitle"></h2>
+    <div id="briefBody"></div>
+    <div class="menu-foot">
+      <button class="btn ghost" onclick="renderMenu()">← เมนู</button>
+      <button class="btn" id="briefGo" onclick="beginPlay()">เริ่มเลย →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PLAY ================= -->
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="btn ghost" onclick="confirmQuit()">← เมนู</button>
+    <div class="title" id="modeTitle"></div>
+    <span class="pill" id="prog"></span>
+    <span class="pill" id="hearts"></span>
+    <span class="pill combo" id="combo"></span>
+    <span class="pill" id="score"></span>
+  </div>
+
+  <div class="card">
+    <div class="problem-bar">
+      <div style="min-width:0;max-width:100%"><span class="muted" id="pkind"></span><div class="fx" id="pfx"></div></div>
+      <button class="btn ghost" id="hintBtn" onclick="useHint()">💡 คำใบ้ (−30)</button>
+    </div>
+    <div class="intro" id="pintro"></div>
+    <div class="roadmap" id="roadmap"></div>
+  </div>
+
+  <div class="stage">
+    <div class="card side">
+      <div class="surf" id="surf"></div>
+      <div class="surf-cap" id="surfCap"></div>
+      <div class="gates" id="gates"></div>
+      <div class="got" id="got"></div>
+    </div>
+
+    <div class="card qcard" id="qcard">
+      <div id="qarea">
+        <div class="step" id="qstep"></div>
+        <div class="q" id="qtext"></div>
+        <div class="timer" id="timer"><div id="timerBar"></div></div>
+        <div class="opts" id="opts"></div>
+        <div class="feedback" id="fb"></div>
+      </div>
+      <div class="done" id="done" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SUMMARY ================= -->
+<section id="summary" class="screen"></section>
+
+</div>
+
+<!-- ================= FORMULA MODAL ================= -->
+<div class="modal" id="fmodal" onclick="if(event.target===this)closeFormulas()">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2>📘 สรุปนิยามและทฤษฎีบท</h2>
+      <button class="btn" onclick="closeFormulas()">ปิด</button>
+    </div>
+    <div id="fbody"></div>
+  </div>
+</div>
+
+<script>
+const R = String.raw;
+
+/* ============================================================
+   โครงสร้างขั้น
+   S(tag, คำถาม, [คำตอบถูก, [ตัวลวง, เหตุผลที่ผิด], ...], ตัวเลือกเพิ่มเติม)
+   ตัวเลือกเพิ่มเติม: text (ตัวเลือกเป็นข้อความ ใส่คณิตใน $...$), img (ตัวเลือกเป็นภาพ),
+   lbl (ป้ายผลลัพธ์), gate/pass (ด่านตรวจที่ 1–3 และผลผ่าน/ไม่ผ่าน), ok (เหตุผลเมื่อตอบถูก)
+   ============================================================ */
+const S = (tag, q, opts, x={}) => ({tag, q, opts, ...x});
+const TX = {text:true};
+const LIM0 = R`\displaystyle\lim_{(x,y)\to(0,0)}f(x,y)`;
+const pw = (top, bot='0', at='(0,0)') =>
+  R`f(x,y)=\begin{cases}${top}, & (x,y)\neq${at}\\[4pt] ${bot}, & (x,y)=${at}\end{cases}`;
+
+const ONEPATH = 'เส้นทางเดียว (หรือหลายเส้น) ใช้พิสูจน์ว่าลิมิต<b>มี</b>ค่าไม่ได้ ใช้ได้เพียงพิสูจน์ว่า<b>ไม่มี</b>ค่า';
+const LHOP = 'กฎของโลปิตาลใช้กับลิมิตตัวแปรเดียว ใช้กับลิมิตสองตัวแปรโดยตรงไม่ได้';
+const PLUG00 = R`แทน $(0,0)$ ลงในเศษส่วนจะได้ $\frac00$ ซึ่งยังสรุปค่าไม่ได้`;
+const BOTTOM = R`ที่จุด $(0,0)$ ต้องใช้สูตร<b>บรรทัดล่าง</b> ไม่ใช่สูตรเศษส่วน`;
+
+/* ---------- โหมดตรวจ 3 ด่าน ---------- */
+const INSPECT = [
+ { f: pw(R`\dfrac{3x^2y}{x^2+y^2}`), kind:'ตัวอย่าง (ฟังก์ชันนิยามเป็นช่วง) — ตรวจที่ (0,0)', verdict:true, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)=\ ?$`, [R`0`, [R`3`, BOTTOM], [R`\tfrac32`, BOTTOM], [R`\tfrac00`, BOTTOM]],
+     {lbl:'f(0,0)', gate:1, pass:true}),
+   S('เลือกวิธี', R`จะหา $${LIM0}$ ด้วยวิธีใด?`,
+     [R`ทฤษฎีบทบีบ: $\left|\dfrac{3x^2y}{x^2+y^2}\right|\le 3|y|$`,
+      ['แทนค่า (0,0) ลงในเศษส่วนได้เลย', PLUG00],
+      [R`ตามแกน $x$ ได้ $0$ จึงสรุปว่าลิมิตเป็น $0$`, ONEPATH],
+      ['ใช้กฎของโลปิตาลเทียบ x', LHOP]],
+     {text:true, ok:R`$\dfrac{x^2}{x^2+y^2}\le1$ จึงได้ $\left|\dfrac{3x^2y}{x^2+y^2}\right|\le3|y|\to0$`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> $${LIM0}=\ ?$`,
+     [R`0`, [R`3`, R`ขอบเขต $3|y|\to0$ ไม่ใช่ $3$`], [R`\tfrac32`, R`ตามเส้น $y=x$ ได้ $\frac{3x^3}{2x^2}=\frac{3x}{2}\to0$`],
+      [R`\text{ไม่มีค่า}`, 'ทฤษฎีบทบีบยืนยันว่าลิมิตมีค่า']], {lbl:R`\lim f`, gate:2, pass:true}),
+   S('ด่าน 3', R`<b>ด่าน 3:</b> เปรียบเทียบลิมิตกับ $f(0,0)$`,
+     [R`ลิมิต $=0=f(0,0)$ ผ่านด่าน 3`, [R`ลิมิต $\neq f(0,0)$ ไม่ผ่าน`, 'ทั้งสองค่าเท่ากับ 0'],
+      ['ไม่ต้องตรวจ เพราะผ่านด่าน 2 แล้ว', 'ต้องตรวจครบทั้ง 3 ข้อเสมอ'],
+      ['ตรวจไม่ได้ เพราะ f นิยามเป็นช่วง', 'การนิยามเป็นช่วงไม่ได้ทำให้ตรวจไม่ได้']], {text:true, gate:3, pass:true}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`$f$ ต่อเนื่องที่ $(0,0)$ จึงต่อเนื่องบน $\mathbb{R}^2$`,
+      [R`$f$ ต่อเนื่องเฉพาะที่ $(0,0)$ เท่านั้น`, R`จุดอื่นเป็นฟังก์ชันตรรกยะที่ตัวส่วนไม่เป็นศูนย์ จึงต่อเนื่องอยู่แล้ว`],
+      ['f ไม่ต่อเนื่อง เพราะสูตรแยกเป็นสองบรรทัด', 'การนิยามเป็นช่วงไม่ได้แปลว่าไม่ต่อเนื่อง ต้องตรวจ 3 ข้อ'],
+      [R`$f$ ต่อเนื่องบน $\mathbb{R}^2\setminus\{(0,0)\}$ เท่านั้น`, R`ตรวจแล้วว่าต่อเนื่องที่ $(0,0)$ ด้วย`]], TX) ]},
+
+ { f: pw(R`\dfrac{x^2-y^2}{x^2+y^2}`), kind:'ตัวอย่าง (ฟังก์ชันนิยามเป็นช่วง) — ตรวจที่ (0,0)', verdict:false, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)=\ ?$`, [R`0`, [R`1`, BOTTOM], [R`-1`, BOTTOM], [R`\tfrac00`, BOTTOM]],
+     {lbl:'f(0,0)', gate:1, pass:true}),
+   S('ตามเส้นทาง', R`ตามแกน $x$ ($y=0$) และตามแกน $y$ ($x=0$) ลิมิตมีค่าเท่าใดตามลำดับ?`,
+     [R`1\ \text{และ}\ -1`, [R`0\ \text{และ}\ 0`, R`ตามแกน $x$: $\frac{x^2}{x^2}=1$`], [R`1\ \text{และ}\ 1`, R`ตามแกน $y$: $\frac{-y^2}{y^2}=-1$`],
+      [R`-1\ \text{และ}\ 1`, 'สลับกัน']], {ok:R`แกน $x$: $\frac{x^2-0}{x^2+0}=1$ ส่วนแกน $y$: $\frac{0-y^2}{0+y^2}=-1$`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> $${LIM0}$ มีค่าหรือไม่?`,
+     [R`ไม่มีค่า เพราะสองเส้นทางให้ค่าต่างกัน`, [R`มีค่า $=0$ (ค่าเฉลี่ยของ $1$ และ $-1$)`, 'ลิมิตไม่ใช่ค่าเฉลี่ย ถ้าเส้นทางให้ค่าต่างกัน ลิมิตไม่มีค่า'],
+      [R`มีค่า $=0=f(0,0)$`, 'f(0,0) ไม่เกี่ยวกับการหาลิมิต'], ['ยังสรุปไม่ได้ ต้องลองเส้นทางที่สามก่อน', 'สองเส้นทางที่ให้ค่าต่างกันก็เพียงพอแล้ว']],
+     {text:true, gate:2, pass:false}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$ เพราะผิดเงื่อนไขข้อ 2`,
+      [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$ เพราะผิดเงื่อนไขข้อ 1`, R`$f(0,0)=0$ หาค่าได้ ข้อ 1 ผ่าน`],
+      [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$ เพราะผิดเงื่อนไขข้อ 3`, 'ข้อ 3 ตรวจไม่ได้ด้วยซ้ำ เพราะลิมิตไม่มีค่าตั้งแต่ข้อ 2'],
+      [R`$f$ ต่อเนื่องที่ $(0,0)$`, 'ลิมิตไม่มีค่า จึงต่อเนื่องไม่ได้']], TX) ]},
+
+ { f: pw(R`\dfrac{xy}{x^2+y^2}`), kind:'แบบฝึกหัดท้ายบท ข้อ 8 — ตรวจที่ (0,0)', verdict:false, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)=\ ?$`, [R`0`, [R`1`, BOTTOM], [R`\tfrac12`, BOTTOM], [R`\tfrac00`, BOTTOM]],
+     {lbl:'f(0,0)', gate:1, pass:true}),
+   S('ตามเส้นทาง', R`ตามเส้นตรง $y=mx$ ลิมิตเมื่อ $x\to0$ เท่ากับ`,
+     [R`\frac{m}{1+m^2}`, [R`0`, R`$\frac{x(mx)}{x^2+m^2x^2}=\frac{m}{1+m^2}$ ตัด $x^2$ ได้หมด ไม่เหลือ $x$`],
+      [R`m`, R`ลืมตัวส่วน $1+m^2$`], [R`\frac{m}{1+m}`, R`$(mx)^2=m^2x^2$`]], {ok:R`$\dfrac{x\cdot mx}{x^2+m^2x^2}=\dfrac{m}{1+m^2}$ ขึ้นกับ $m$ เช่น $m=0$ ได้ $0$ แต่ $m=1$ ได้ $\tfrac12$`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> $${LIM0}$ มีค่าหรือไม่?`,
+     [R`ไม่มีค่า เพราะค่าขึ้นกับความชัน $m$`, [R`มีค่า $=\tfrac12$`, R`ได้ $\tfrac12$ เฉพาะเส้น $y=x$`],
+      [R`มีค่า $=0$ เพราะตามแกน $x$ ได้ $0$`, ONEPATH], [R`มีค่า $=\frac{m}{1+m^2}$`, 'ลิมิตต้องเป็นค่าเดียว ไม่ขึ้นกับเส้นทาง']],
+     {text:true, gate:2, pass:false}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$ (ผิดเงื่อนไขข้อ 2)`, [R`$f$ ต่อเนื่องที่ $(0,0)$ เพราะ $f(0,0)$ หาค่าได้`, 'หาค่าได้เป็นแค่ข้อ 1 ต้องผ่านครบ 3 ข้อ'],
+      [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$ (ผิดเงื่อนไขข้อ 1)`, R`$f(0,0)=0$ หาค่าได้`],
+      [R`$f$ ไม่ต่อเนื่องทุกจุดใน $\mathbb{R}^2$`, R`จุดอื่นนอกจาก $(0,0)$ เป็นฟังก์ชันตรรกยะที่ตัวส่วนไม่เป็นศูนย์ จึงต่อเนื่อง`]], TX) ]},
+
+ { f: pw(R`\dfrac{x^2y^2}{x^2+y^2}`, '1'), kind:'กรณีพิเศษ — ตรวจที่ (0,0)', verdict:false, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)=\ ?$`, [R`1`, [R`0`, BOTTOM], [R`\tfrac00`, BOTTOM], [R`\tfrac12`, BOTTOM]],
+     {lbl:'f(0,0)', gate:1, pass:true}),
+   S('เลือกวิธี', R`จะหา $${LIM0}$ ด้วยวิธีใด?`,
+     [R`ทฤษฎีบทบีบ: $\left|\dfrac{x^2y^2}{x^2+y^2}\right|\le y^2$`,
+      [R`ตามเส้น $y=mx$ ได้ $0$ ทุก $m$ จึงสรุปว่าลิมิตเป็น $0$`, ONEPATH],
+      ['แทนค่า (0,0) ลงในเศษส่วนได้เลย', PLUG00], ['ใช้กฎของโลปิตาล', LHOP]],
+     {text:true, ok:R`$\dfrac{x^2}{x^2+y^2}\le1$ จึงได้ $0\le\dfrac{x^2y^2}{x^2+y^2}\le y^2\to0$`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> $${LIM0}=\ ?$`,
+     [R`0`, [R`1`, R`ขอบเขต $y^2\to0$ จึงบีบลิมิตเป็น $0$ (ค่า $f(0,0)=1$ ไม่เกี่ยว)`], [R`\tfrac12`, 'ไม่ใช่'], [R`\text{ไม่มีค่า}`, 'ทฤษฎีบทบีบยืนยันว่าลิมิตมีค่า']],
+     {lbl:R`\lim f`, gate:2, pass:true}),
+   S('ด่าน 3', R`<b>ด่าน 3:</b> เปรียบเทียบลิมิตกับ $f(0,0)$`,
+     [R`ลิมิต $=0\neq1=f(0,0)$ ไม่ผ่าน`, [R`ลิมิต $=f(0,0)$ ผ่าน`, R`$0\neq1$`],
+      ['ผ่าน เพราะลิมิตมีค่าแล้ว', 'ลิมิตมีค่าเป็นแค่ข้อ 2 ต้องเท่ากับ f(0,0) ด้วย'], ['ไม่ต้องตรวจข้อนี้', 'ต้องตรวจครบทั้ง 3 ข้อเสมอ']],
+     {text:true, gate:3, pass:false}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`ไม่ต่อเนื่องที่ $(0,0)$ ถ้านิยามใหม่ $f(0,0)=0$ จะต่อเนื่อง`,
+      [R`ต่อเนื่องที่ $(0,0)$ เพราะลิมิตมีค่า`, 'ฟังก์ชันที่ลิมิตมีค่าแต่ไม่เท่ากับค่าฟังก์ชันก็ไม่ต่อเนื่อง'],
+      [R`ไม่ต่อเนื่อง และไม่มีทางแก้ให้ต่อเนื่องได้`, R`แก้ได้ โดยเปลี่ยนค่า $f(0,0)$ ให้เท่ากับลิมิต`],
+      [R`ไม่ต่อเนื่อง ถ้านิยามใหม่ $f(0,0)=1$ จะต่อเนื่อง`, R`ตอนนี้ $f(0,0)=1$ อยู่แล้ว ต้องเปลี่ยนเป็น $0$`]], TX) ],
+   msg: 'ลิมิตมีค่าแต่ไม่เท่ากับค่าฟังก์ชัน = จุดบนพื้นผิว "ลอย" ออกไปผิดที่ ก็ยังนับว่าไม่ต่อเนื่อง' },
+
+ { f: pw(R`\dfrac{2xy^2}{x^2+y^2}`), kind:'ตรวจที่ (0,0) ด้วยพิกัดเชิงขั้ว', verdict:true, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)=\ ?$`, [R`0`, [R`2`, BOTTOM], [R`1`, BOTTOM], [R`\tfrac00`, BOTTOM]],
+     {lbl:'f(0,0)', gate:1, pass:true}),
+   S('พิกัดเชิงขั้ว', R`แทน $x=r\cos\theta,\ y=r\sin\theta$ จะได้ $\dfrac{2xy^2}{x^2+y^2}=$`,
+     [R`2r\cos\theta\sin^2\theta`, [R`2\cos\theta\sin^2\theta`, R`เศษเป็น $r^3$ ส่วนเป็น $r^2$ เหลือ $r$ หนึ่งตัว`],
+      [R`2r^2\cos\theta\sin^2\theta`, R`$\frac{r^3}{r^2}=r$`], [R`\frac{2\cos\theta\sin^2\theta}{r}`, R`กลับเศษส่วน: เศษ $r^3$ ส่วน $r^2$`]],
+     {ok:R`$\dfrac{2r^3\cos\theta\sin^2\theta}{r^2}=2r\cos\theta\sin^2\theta$ และ $|2r\cos\theta\sin^2\theta|\le2r$`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> เมื่อ $r\to0^+$ จะได้ $${LIM0}=\ ?$`,
+     [R`0`, [R`2`, R`$|2r\cos\theta\sin^2\theta|\le2r\to0$`], [R`2\cos\theta\sin^2\theta`, R`ยังมี $r$ คูณอยู่ จึงเข้าใกล้ $0$ ทุก $\theta$`],
+      [R`\text{ไม่มีค่า}`, R`ผลไม่ขึ้นกับ $\theta$ เพราะถูกบีบด้วย $2r$`]], {lbl:R`\lim f`, gate:2, pass:true}),
+   S('ด่าน 3', R`<b>ด่าน 3:</b> เปรียบเทียบลิมิตกับ $f(0,0)$`,
+     [R`ลิมิต $=0=f(0,0)$ ผ่าน`, [R`ลิมิต $\neq f(0,0)$ ไม่ผ่าน`, 'ทั้งสองค่าเท่ากับ 0'],
+      ['ไม่ต้องตรวจ เพราะผ่านด่าน 2 แล้ว', 'ต้องตรวจครบทั้ง 3 ข้อเสมอ'], ['ไม่ผ่าน เพราะผลลัพธ์มี θ', 'มี θ แต่ถูกคูณด้วย r→0 จึงเป็น 0']],
+     {text:true, gate:3, pass:true}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`$f$ ต่อเนื่องบน $\mathbb{R}^2$`, [R`$f$ ไม่ต่อเนื่องที่ $(0,0)$`, 'ผ่านครบทั้ง 3 ด่าน'],
+      [R`$f$ ต่อเนื่องบน $\mathbb{R}^2\setminus\{(0,0)\}$ เท่านั้น`, R`ผ่านทั้ง 3 ด่านที่ $(0,0)$ ด้วย`],
+      ['สรุปไม่ได้ เพราะผลมี θ', 'ถูกบีบด้วย 2r → 0 แล้ว สรุปได้']], TX) ]},
+
+ { f: R`f(x,y)=\dfrac{\sin(x^2+y^2)}{x^2+y^2}\quad\text{(ไม่ได้นิยามค่าที่ }(0,0)\text{)}`, kind:'ตรวจที่ (0,0) — ฟังก์ชันไม่ได้นิยามที่จุดนั้น', verdict:false, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(0,0)$ หาค่าได้หรือไม่?`,
+     [R`หาค่าไม่ได้ เพราะตัวส่วนเป็น $0$ ($(0,0)$ ไม่อยู่ในโดเมน)`, [R`ได้ $f(0,0)=1$`, R`$1$ คือ<b>ลิมิต</b> ไม่ใช่ค่าฟังก์ชัน`],
+      [R`ได้ $f(0,0)=0$`, R`$\frac{\sin 0}{0}=\frac00$ หาค่าไม่ได้`], [R`ได้ $f(0,0)=\infty$`, R`$\infty$ ไม่ใช่จำนวนจริง`]],
+     {text:true, gate:1, pass:false}),
+   S('คำตัดสิน', R`ถ้ารู้ว่า $${LIM0}=1$ ข้อสรุปใดถูกต้อง?`,
+     [R`ไม่ต่อเนื่องที่ $(0,0)$ (ผิดข้อ 1) แต่แก้ได้โดยนิยาม $f(0,0)=1$`,
+      [R`ต่อเนื่องที่ $(0,0)$ เพราะลิมิตมีค่า`, 'ข้อ 1 ไม่ผ่านตั้งแต่แรก จึงต่อเนื่องไม่ได้'],
+      [R`ไม่ต่อเนื่อง และแก้ไม่ได้`, R`ลิมิตมีค่า จึงอุดรูได้ด้วยการนิยาม $f(0,0)=1$`],
+      [R`ไม่ต่อเนื่อง แก้ได้โดยนิยาม $f(0,0)=0$`, R`ต้องนิยามให้เท่ากับลิมิตซึ่งคือ $1$`]], TX) ],
+   msg: R`นี่คือ “รู” บนพื้นผิว ถ้านิยาม $f(0,0)=1$ (ตัวอย่างหาค่าคงตัว) จะอุดรูได้พอดี — ลองโหมด 🕳️ อุดรู` },
+
+ { f: pw(R`\dfrac{x^3-y^3}{x-y}`, '3', '(1,1)').replace(/\(x,y\)\\neq\(1,1\)/, R`x\neq y`).replace(/\(x,y\)=\(1,1\)/, R`(x,y)=(1,1)`),
+   kind:'ตรวจที่ (1,1) — จุดที่ไม่ใช่จุดกำเนิด', verdict:true, steps:[
+   S('ด่าน 1', R`<b>ด่าน 1:</b> $f(1,1)=\ ?$`, [R`3`, [R`0`, R`ที่จุด $(1,1)$ ใช้บรรทัดล่าง`], [R`\tfrac00`, R`ที่จุด $(1,1)$ ใช้บรรทัดล่าง`], [R`1`, R`ที่จุด $(1,1)$ ใช้บรรทัดล่าง`]],
+     {lbl:'f(1,1)', gate:1, pass:true}),
+   S('จัดรูป', R`ใช้ $x^3-y^3=(x-y)(x^2+xy+y^2)$ เมื่อ $x\neq y$ จะได้ $f(x,y)=$`,
+     [R`x^2+xy+y^2`, [R`x^2-xy+y^2`, R`ผลต่างกำลังสามมีเครื่องหมาย $+xy$`], [R`x^2+y^2`, R`ขาดพจน์ $xy$`], [R`(x-y)^2`, 'แยกตัวประกอบผิด']],
+     {ok:R`$\dfrac{(x-y)(x^2+xy+y^2)}{x-y}=x^2+xy+y^2$ เป็นพหุนาม จึงแทนค่าได้ตรง ๆ`}),
+   S('ด่าน 2', R`<b>ด่าน 2:</b> $\displaystyle\lim_{(x,y)\to(1,1)}f(x,y)=\ ?$`,
+     [R`3`, [R`1`, R`$1+1+1=3$`], [R`2`, R`ลืมพจน์ $xy$`], [R`\text{ไม่มีค่า}`, 'หลังตัดตัวประกอบเป็นพหุนาม ลิมิตมีค่าแน่นอน']],
+     {lbl:R`\lim f`, gate:2, pass:true}),
+   S('ด่าน 3', R`<b>ด่าน 3:</b> เปรียบเทียบลิมิตกับ $f(1,1)$`,
+     [R`ลิมิต $=3=f(1,1)$ ผ่าน`, [R`ไม่ผ่าน เพราะสูตรบนกับล่างต่างกัน`, 'ดูที่ค่าตัวเลข ไม่ใช่หน้าตาสูตร'],
+      ['ไม่ต้องตรวจ', 'ต้องตรวจครบทั้ง 3 ข้อเสมอ'], [R`ลิมิต $\neq f(1,1)$`, 'ทั้งคู่เท่ากับ 3']], {text:true, gate:3, pass:true}),
+   S('คำตัดสิน', 'สรุปผลการตรวจ',
+     [R`$f$ ต่อเนื่องที่ $(1,1)$`, [R`$f$ ไม่ต่อเนื่องที่ $(1,1)$ เพราะตัวส่วนเป็น $0$`, R`ที่ $(1,1)$ ไม่ได้ใช้สูตรเศษส่วน`],
+      [R`$f$ ไม่ต่อเนื่องที่ $(1,1)$ (ผิดข้อ 3)`, 'ลิมิตเท่ากับค่าฟังก์ชัน'], ['ยังสรุปไม่ได้', 'ผ่านครบ 3 ด่านแล้ว']], TX) ],
+   msg: R`ข้อสังเกต: $f$ ยังไม่ได้นิยามบนจุดอื่นของเส้น $y=x$ เช่น $(2,2)$ จึงต่อเนื่องเฉพาะจุดที่ตรวจ` },
+];
+
+/* ============================================================
+   ภาพบริเวณบนระนาบ xy (วาดด้วย canvas แล้วแปลงเป็นรูป)
+   spec = {pred:(x,y)=>bool, curves:[...], pts:[[x,y],...]}
+   เส้นโค้ง: {line:[a,b,c]} คือ ax+by=c, {circ:r}, {fn:x=>y}; solid=true คือรวมขอบ
+   ============================================================ */
+const Ln = (a,b,c,solid) => ({line:[a,b,c], solid});
+const Ci = (r,solid) => ({circ:r, solid});
+const Fn = (fn,solid) => ({fn, solid});
+const imgCache = new Map();
+function regionImg(spec){
+  const W = 300, U = 4, s = W/(2*U);
+  const cv = document.createElement('canvas'); cv.width = cv.height = W;
+  const g = cv.getContext('2d');
+  const id = g.createImageData(W, W), d = id.data;
+  for(let j=0;j<W;j++) for(let i=0;i<W;i++){
+    const x = (i+.5)/s-U, y = U-(j+.5)/s, k = 4*(j*W+i);
+    const on = spec.pred(x,y);
+    d[k] = on?178:255; d[k+1] = on?222:255; d[k+2] = on?226:255; d[k+3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  const P = (x,y) => [(x+U)*s, (U-y)*s];
+  g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.07)';
+  for(let t=-U+1;t<U;t++){ g.beginPath(); g.moveTo(...P(t,-U)); g.lineTo(...P(t,U)); g.moveTo(...P(-U,t)); g.lineTo(...P(U,t)); g.stroke(); }
+  g.strokeStyle = '#9a958a'; g.lineWidth = 1.3;
+  g.beginPath(); g.moveTo(...P(-U,0)); g.lineTo(...P(U,0)); g.moveTo(...P(0,-U)); g.lineTo(...P(0,U)); g.stroke();
+  g.fillStyle = '#6b6f7b'; g.font = 'italic 16px serif';
+  g.fillText('x', W-14, P(0,0)[1]-6); g.fillText('y', P(0,0)[0]+6, 14);
+  for(const c of spec.curves || []){
+    let pts = [];
+    if(c.line){ const [a,b,cc] = c.line, n = Math.hypot(a,b), x0 = a*cc/(n*n), y0 = b*cc/(n*n);
+      for(let t=-8;t<=8;t+=.02) pts.push([x0-b/n*t, y0+a/n*t]); }
+    else if(c.circ){ for(let t=0;t<=2*Math.PI+.001;t+=.01) pts.push([c.circ*Math.cos(t), c.circ*Math.sin(t)]); }
+    else if(c.fn){ for(let x=-U-.2;x<=U+.2;x+=.01) pts.push([x, c.fn(x)]); }
+    g.strokeStyle = '#0b4f57'; g.lineWidth = 3; g.setLineDash(c.solid ? [] : [9,7]);
+    g.beginPath(); let drawing = false; const e = .05;
+    for(let q=1;q<pts.length;q++){
+      const [x1,y1] = pts[q-1], [x2,y2] = pts[q], mx=(x1+x2)/2, my=(y1+y2)/2;
+      const L = Math.hypot(x2-x1,y2-y1) || 1, nx = -(y2-y1)/L*e, ny = (x2-x1)/L*e;
+      const vis = spec.pred(mx+nx,my+ny) || spec.pred(mx-nx,my-ny);
+      if(vis){ if(!drawing){ g.moveTo(...P(x1,y1)); drawing = true; } g.lineTo(...P(x2,y2)); }
+      else drawing = false;
+    }
+    g.stroke();
+  }
+  g.setLineDash([]);
+  for(const [x,y] of spec.pts || []){
+    g.beginPath(); g.arc(...P(x,y), 6, 0, 2*Math.PI); g.fillStyle = '#fff'; g.fill();
+    g.strokeStyle = '#0b4f57'; g.lineWidth = 2.5; g.stroke();
+  }
+  return `<img alt="ภาพบริเวณ" src="${cv.toDataURL()}">`;
+}
+const ALL = () => true;
+
+/* ---------- โหมดแผนที่: [f, ขั้นเงื่อนไข (text), ขั้นภาพ, ข้อความสรุป] ---------- */
+const MAP = [
+ { f:R`f(x,y)=\ln(x+y-1)`, kind:'ตัวอย่าง (ก) — ฟังก์ชันประกอบ',
+   cond:[R`$x+y-1>0$`, [R`$x+y-1\ge0$`, R`$\ln 0$ หาค่าไม่ได้ ต้องมากกว่า $0$ เท่านั้น`], [R`$x+y-1\neq0$`, R`$\ln$ ต้องการค่า<b>บวก</b> ไม่ใช่แค่ไม่เป็นศูนย์`], [R`$x+y-1<0$`, R`$\ln$ ของจำนวนลบหาค่าไม่ได้`]],
+   pic:[{pred:(x,y)=>x+y>1, curves:[Ln(1,1,1,false)]},
+        [{pred:(x,y)=>x+y>=1, curves:[Ln(1,1,1,true)]}, R`เส้น $x+y=1$ ต้องเป็นเส้นประ เพราะ $\ln0$ หาค่าไม่ได้`],
+        [{pred:(x,y)=>x+y<1, curves:[Ln(1,1,1,false)]}, R`ผิดด้าน: ทดสอบจุด $(0,0)$ ได้ $\ln(-1)$ หาค่าไม่ได้`],
+        [{pred:(x,y)=>Math.abs(x+y-1)>1e-9, curves:[Ln(1,1,1,false)]}, R`$\ln$ ต้องการค่าบวก จึงได้เพียงด้านเดียวของเส้น`]],
+   msg:R`$x+y-1$ เป็นพหุนาม และ $\ln$ ต่อเนื่องบน $(0,\infty)$ โดยสมบัติฟังก์ชันประกอบ $g$ ต่อเนื่องบน $\{(x,y)\mid x+y>1\}$` },
+ { f:R`f(x,y)=\dfrac{e^{x^2y}}{x-y}`, kind:'ตัวอย่าง (ข) — ผลหาร',
+   cond:[R`$x-y\neq0$ (คือ $y\neq x$)`, [R`$x-y>0$`, 'ฟังก์ชันตรรกยะต้องการแค่ตัวส่วนไม่เป็นศูนย์ ไม่จำเป็นต้องบวก'],
+         [R`$x^2y\neq0$`, R`$e^u$ ต่อเนื่องทุกค่า $u$ ไม่มีเงื่อนไข`], [R`ทุกจุดใน $\mathbb{R}^2$`, 'ลืมว่าตัวส่วนเป็นศูนย์ไม่ได้']],
+   pic:[{pred:(x,y)=>x!==y, curves:[Ln(1,-1,0,false)]},
+        [{pred:(x,y)=>x>y, curves:[Ln(1,-1,0,false)]}, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์ ได้ทั้งสองด้านของเส้น'],
+        [{pred:ALL}, R`ลืมตัดเส้น $y=x$ ที่ตัวส่วนเป็นศูนย์`],
+        [{pred:(x,y)=>x!==-y, curves:[Ln(1,1,0,false)]}, R`$x-y=0$ คือเส้น $y=x$ ไม่ใช่ $y=-x$`]],
+   msg:R`$e^{x^2y}$ ต่อเนื่องบน $\mathbb{R}^2$ และ $x-y$ เป็นพหุนาม ดังนั้น $h$ ต่อเนื่องบน $\{(x,y)\mid x\neq y\}$` },
+ { f:R`f(x,y)=\dfrac{\sqrt{x-y}}{x^2+y^2-4}`, kind:'ลองทำด้วยตนเอง ข้อ 1',
+   cond:[R`$x-y\ge0$ และ $x^2+y^2\neq4$`, [R`$x-y>0$ และ $x^2+y^2\neq4$`, R`$\sqrt0=0$ หาค่าได้ จึงใช้ $\ge$`],
+         [R`$x-y\ge0$ และ $x^2+y^2>4$`, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์ ไม่จำเป็นต้องบวก'], [R`$x-y\ge0$ เท่านั้น`, R`ลืมตัวส่วน $x^2+y^2-4\neq0$`]],
+   pic:[{pred:(x,y)=>x>=y && Math.abs(x*x+y*y-4)>1e-9, curves:[Ln(1,-1,0,true), Ci(2,false)], pts:[[Math.SQRT2,Math.SQRT2],[-Math.SQRT2,-Math.SQRT2]]},
+        [{pred:(x,y)=>x>y, curves:[Ln(1,-1,0,false), Ci(2,false)], pts:[[Math.SQRT2,Math.SQRT2],[-Math.SQRT2,-Math.SQRT2]]}, R`เส้น $y=x$ ต้องเป็นเส้นทึบ เพราะ $\sqrt0$ หาค่าได้`],
+        [{pred:(x,y)=>x>=y, curves:[Ln(1,-1,0,true)]}, R`ลืมตัดวงกลม $x^2+y^2=4$ ที่ตัวส่วนเป็นศูนย์`],
+        [{pred:(x,y)=>y>=x && Math.abs(x*x+y*y-4)>1e-9, curves:[Ln(1,-1,0,true), Ci(2,false)], pts:[[Math.SQRT2,Math.SQRT2],[-Math.SQRT2,-Math.SQRT2]]}, R`ผิดด้าน: จุด $(1,0)$ ให้ $x-y=1\ge0$ อยู่ใต้เส้น $y=x$`]],
+   msg:R`$\{(x,y)\mid x\ge y \text{ และ } x^2+y^2\neq4\}$ — สังเกตจุด $(\pm\sqrt2,\pm\sqrt2)$ บนเส้นทึบที่ถูกตัดออกด้วย` },
+ { f:R`f(x,y)=\sqrt{4-x^2-y^2}+\ln y`, kind:'ลองทำด้วยตนเอง ข้อ 2',
+   cond:[R`$x^2+y^2\le4$ และ $y>0$`, [R`$x^2+y^2<4$ และ $y>0$`, R`$\sqrt0$ หาค่าได้ จึงรวมวงกลม`],
+         [R`$x^2+y^2\le4$ และ $y\ge0$`, R`$\ln0$ หาค่าไม่ได้`], [R`$x^2+y^2\le4$ เท่านั้น`, R`ลืมเงื่อนไขของ $\ln y$`]],
+   pic:[{pred:(x,y)=>x*x+y*y<=4 && y>0, curves:[Ci(2,true), Ln(0,1,0,false)], pts:[[-2,0],[2,0]]},
+        [{pred:(x,y)=>x*x+y*y<4 && y>0, curves:[Ci(2,false), Ln(0,1,0,false)], pts:[[-2,0],[2,0]]}, R`ขอบวงกลมต้องเป็นเส้นทึบ เพราะ $\sqrt0$ หาค่าได้`],
+        [{pred:(x,y)=>x*x+y*y<=4 && y>=0, curves:[Ci(2,true), Ln(0,1,0,true)]}, R`แกน $x$ ต้องเป็นเส้นประ เพราะ $\ln0$ หาค่าไม่ได้`],
+        [{pred:(x,y)=>x*x+y*y<=4, curves:[Ci(2,true)]}, R`ลืมเงื่อนไข $y>0$ ของ $\ln y$`]],
+   msg:R`$\{(x,y)\mid x^2+y^2\le4 \text{ และ } y>0\}$ คือครึ่งวงกลมบน รวมส่วนโค้ง แต่ไม่รวมแกน $x$` },
+ { f:R`f(x,y)=\dfrac{1}{\sqrt{x^2+y^2-1}}`, kind:'รากในตัวส่วน',
+   cond:[R`$x^2+y^2>1$`, [R`$x^2+y^2\ge1$`, R`ตัวส่วนเป็น $\sqrt0=0$ ไม่ได้`], [R`$x^2+y^2<1$`, 'ผิดด้าน: ภายในรากติดลบ'],
+         [R`$x^2+y^2\neq1$`, 'ภายในรากต้องไม่ติดลบด้วย']],
+   pic:[{pred:(x,y)=>x*x+y*y>1, curves:[Ci(1,false)]},
+        [{pred:(x,y)=>x*x+y*y>=1, curves:[Ci(1,true)]}, R`บนวงกลมตัวส่วนเป็น $0$ ต้องเป็นเส้นประ`],
+        [{pred:(x,y)=>x*x+y*y<1, curves:[Ci(1,false)]}, R`ผิดด้าน: จุด $(0,0)$ ให้ $\sqrt{-1}$`],
+        [{pred:(x,y)=>Math.abs(x*x+y*y-1)>1e-9, curves:[Ci(1,false)]}, 'ภายในวงกลม ค่าในรากติดลบ']],
+   msg:R`ต่อเนื่องบน $\{(x,y)\mid x^2+y^2>1\}$ คือภายนอกวงกลมหนึ่งหน่วย ไม่รวมขอบ` },
+ { f:R`f(x,y)=\sqrt{y-x^2}`, kind:'รากของพหุนาม',
+   cond:[R`$y\ge x^2$`, [R`$y>x^2$`, R`$\sqrt0$ หาค่าได้`], [R`$y\le x^2$`, 'ผิดด้าน'], [R`$y\neq x^2$`, 'ไม่ใช่ตัวส่วน เงื่อนไขคือไม่ติดลบ']],
+   pic:[{pred:(x,y)=>y>=x*x, curves:[Fn(x=>x*x,true)]},
+        [{pred:(x,y)=>y>x*x, curves:[Fn(x=>x*x,false)]}, R`พาราโบลาต้องเป็นเส้นทึบ เพราะ $\sqrt0$ หาค่าได้`],
+        [{pred:(x,y)=>y<=x*x, curves:[Fn(x=>x*x,true)]}, R`ผิดด้าน: จุด $(0,1)$ ให้ $\sqrt1$ หาค่าได้`],
+        [{pred:(x,y)=>Math.abs(y-x*x)>1e-9, curves:[Fn(x=>x*x,false)]}, 'ใต้พาราโบลาค่าในรากติดลบ']],
+   msg:R`ต่อเนื่องบน $\{(x,y)\mid y\ge x^2\}$ บริเวณเหนือพาราโบลา รวมเส้น` },
+ { f:R`f(x,y)=\ln(xy)`, kind:'ฟังก์ชันประกอบกับผลคูณ',
+   cond:[R`$xy>0$`, [R`$x>0$ และ $y>0$`, R`ลืมกรณี $x<0,\ y<0$ ซึ่ง $xy>0$ เช่นกัน`], [R`$xy\ge0$`, R`$\ln0$ หาค่าไม่ได้`], [R`$xy<0$`, 'ผิดด้าน']],
+   pic:[{pred:(x,y)=>x*y>0, curves:[Ln(0,1,0,false), Ln(1,0,0,false)]},
+        [{pred:(x,y)=>x>0&&y>0, curves:[Ln(0,1,0,false), Ln(1,0,0,false)]}, R`ลืมจตุภาคที่ 3 ที่ $x,y<0$`],
+        [{pred:(x,y)=>x*y>=0, curves:[Ln(0,1,0,true), Ln(1,0,0,true)]}, R`แกนทั้งสองให้ $xy=0$ ต้องไม่รวม`],
+        [{pred:(x,y)=>x*y<0, curves:[Ln(0,1,0,false), Ln(1,0,0,false)]}, 'ผิดด้าน: จตุภาคที่ 2 และ 4 ให้ xy ติดลบ']],
+   msg:'ต่อเนื่องบนจตุภาคที่ 1 และ 3 ไม่รวมแกนทั้งสอง' },
+ { f:R`f(x,y)=\dfrac{x}{y-x^2}`, kind:'ฟังก์ชันตรรกยะ',
+   cond:[R`$y\neq x^2$`, [R`$y>x^2$`, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์'], [R`$x\neq0$`, 'ตัวเศษเป็นศูนย์ได้ ให้ดูที่ตัวส่วน'], [R`ทุกจุดใน $\mathbb{R}^2$`, 'ลืมตัดเส้นโค้งที่ตัวส่วนเป็นศูนย์']],
+   pic:[{pred:(x,y)=>Math.abs(y-x*x)>1e-9, curves:[Fn(x=>x*x,false)]},
+        [{pred:(x,y)=>y>x*x, curves:[Fn(x=>x*x,false)]}, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์ ได้ทั้งสองด้านของพาราโบลา'],
+        [{pred:(x,y)=>x!==0, curves:[Ln(1,0,0,false)]}, 'ตัวเศษเป็นศูนย์ได้ ตัดผิดเส้น'],
+        [{pred:ALL}, R`ลืมตัดพาราโบลา $y=x^2$`]],
+   msg:R`ฟังก์ชันตรรกยะต่อเนื่องบนโดเมนของมัน คือ $\{(x,y)\mid y\neq x^2\}$` },
+ { f:R`f(x,y)=\dfrac{x^2-y}{x^2+y^2}`, kind:'ฟังก์ชันตรรกยะ',
+   cond:[R`$(x,y)\neq(0,0)$`, [R`$x\neq0$ และ $y\neq0$`, R`$x^2+y^2=0$ เฉพาะเมื่อ $x=y=0$ พร้อมกัน`],
+         [R`$x^2+y^2>1$`, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์'], [R`ทุกจุดใน $\mathbb{R}^2$`, R`ที่ $(0,0)$ ตัวส่วนเป็นศูนย์`]],
+   pic:[{pred:(x,y)=>x!==0||y!==0, pts:[[0,0]]},
+        [{pred:(x,y)=>x!==0&&y!==0, curves:[Ln(0,1,0,false), Ln(1,0,0,false)]}, 'ตัดออกแค่จุดกำเนิด ไม่ใช่ทั้งแกน'],
+        [{pred:(x,y)=>x*x+y*y>1, curves:[Ci(1,false)]}, 'ตัดออกแค่จุดกำเนิด'],
+        [{pred:ALL}, R`ลืมตัดจุด $(0,0)$`]],
+   msg:R`ต่อเนื่องบน $\mathbb{R}^2\setminus\{(0,0)\}$ — ภาพแสดงจุดที่ตัดออกด้วยวงกลมโปร่ง` },
+];
+function makeMap(){
+  return shuffle(MAP).slice(0,6).map(m => {
+    const pics = m.pic.map((p,i) => i===0 ? regionImg(p) : [regionImg(p[0]), p[1]]);
+    return { f:m.f, kind:m.kind, verdict:true, msg:m.msg, steps:[
+      S('เงื่อนไข', 'f ต่อเนื่องที่จุด (x,y) ที่สอดคล้องกับเงื่อนไขใด?', m.cond, TX),
+      S('เลือกภาพ', R`ภาพใดคือบริเวณที่ $f$ ต่อเนื่อง? <span class="muted">(เส้นทึบ = รวมขอบ, เส้นประ = ไม่รวม, ○ = จุดที่ตัดออก)</span>`, pics, {img:true}) ]};
+  });
+}
+const MAP_BRIEF = R`
+<p>โหมดนี้มีสองขั้นต่อข้อ: <b>(1)</b> หาเงื่อนไขที่ทำให้ $f$ ต่อเนื่อง <b>(2)</b> เลือกภาพบริเวณบนระนาบ $xy$ ให้ถูก</p>
+<p><b>หลักคิด:</b> ฟังก์ชันที่สร้างจากพหุนาม $e^x$, $\sin$, $\cos$, $\ln$ และราก ต่อเนื่องทุกจุดในโดเมน ดังนั้นเซตที่ต่อเนื่อง = โดเมน</p>
+<ul>
+<li>ตัวส่วน: ต้อง $\neq0$ (ตัดเส้น/จุดออก)</li>
+<li>$\sqrt{u}$: ต้อง $u\ge0$ (ขอบ<b>รวม</b>)</li>
+<li>$\ln u$: ต้อง $u>0$ (ขอบ<b>ไม่รวม</b>)</li>
+</ul>
+<div class="legend">
+ <div><svg width="60" height="20"><line x1="2" y1="10" x2="58" y2="10" stroke="#0b4f57" stroke-width="3"/></svg> เส้นทึบ = รวมขอบ</div>
+ <div><svg width="60" height="20"><line x1="2" y1="10" x2="58" y2="10" stroke="#0b4f57" stroke-width="3" stroke-dasharray="9 7"/></svg> เส้นประ = ไม่รวมขอบ</div>
+ <div><svg width="60" height="20"><circle cx="30" cy="10" r="6" fill="#fff" stroke="#0b4f57" stroke-width="2.5"/></svg> วงกลมโปร่ง = จุดที่ตัดออก</div>
+ <div><svg width="60" height="20"><rect x="2" y="2" width="56" height="16" fill="#b2dee2"/></svg> สีฟ้า = บริเวณที่ต่อเนื่อง</div>
+</div>`;
+
+/* ---------- โหมดอุดรู: หาค่า c ---------- */
+const SUB = S('แปลงตัวแปร', R`ฟังก์ชันขึ้นกับ $x^2+y^2$ ทั้งก้อน ควรแปลงอย่างไร?`,
+  [R`ให้ $t=x^2+y^2$ แล้ว $t\to0^+$`, [R`ให้ $t=x+y$ แล้ว $t\to0$`, R`ฟังก์ชันขึ้นกับ $x^2+y^2$ ไม่ใช่ $x+y$`],
+   [R`ให้ $t=x^2+y^2$ แล้ว $t\to\infty$`, R`$(x,y)\to(0,0)$ ทำให้ $x^2+y^2\to0$`], [R`ลองตามแกน $x$ แล้วตอบได้เลย`, ONEPATH]],
+  {text:true, ok:R`$x^2+y^2\ge0$ และเข้าใกล้ $0$ จึงได้ $t\to0^+$ ลิมิตสองตัวแปรกลายเป็นลิมิตตัวแปรเดียว`});
+function cStep(L){
+  const wrongC = L === '0' ? [R`$c=1$`, R`ลิมิตเท่ากับ $0$ ไม่ใช่ $1$`] : [R`$c=0$`, R`$c$ ต้องเท่ากับลิมิต ไม่ใช่ $0$ เสมอไป`];
+  return S('หาค่า c', R`ต้องการให้ $f$ ต่อเนื่องที่ $(0,0)$ จึงต้องเลือก`,
+    [R`$c=${L}$ เพื่อให้ $f(0,0)=\lim f$`, wrongC, ['c เป็นค่าใดก็ได้', 'ถ้า c ไม่เท่ากับลิมิตจะผิดเงื่อนไขข้อ 3'],
+     ['ไม่มีค่า c ที่ทำให้ต่อเนื่อง', 'ลิมิตมีค่า จึงเลือก c ให้เท่ากับลิมิตได้']], {text:true, gate:3, pass:true});
+}
+function radial(top, inner, L, wrongs, kind, extra={}){
+  return { f:pw(top, 'c'), kind, verdict:true, steps:[
+    extra.first || SUB,
+    S('ลิมิตตัวแปรเดียว', R`${extra.q || ''}$\displaystyle\lim_{t\to0^+}${inner}=\ ?$`, [L, ...wrongs], {lbl:R`\lim f`, gate:2, pass:true, ok:extra.ok}),
+    cStep(L) ], msg: extra.msg };
+}
+const SCALE = R`ต้องจัดรูปให้เป็น $k\cdot\frac{(\cdot)}{kt}$ ก่อน`;
+function makeFill(){
+  const k1 = pick([2,3,4,5]), k2 = pick([2,3,4]);
+  const list = [
+    radial(R`\dfrac{\sin\big(${k1}(x^2+y^2)\big)}{x^2+y^2}`, R`\frac{\sin ${k1}t}{t}`, `${k1}`,
+      [[R`1`, SCALE], [R`0`, R`$\frac00$ ไม่ได้แปลว่า $0$`], [R`\tfrac1{${k1}}`, R`ต้อง<b>คูณ</b> $${k1}$ ไม่ใช่หาร`]], 'อุดรู: sin',
+      {ok:R`$\frac{\sin ${k1}t}{t}=${k1}\cdot\frac{\sin ${k1}t}{${k1}t}\to${k1}\cdot1$`}),
+    radial(R`\dfrac{e^{x^2+y^2}-1}{x^2+y^2}`, R`\frac{e^t-1}{t}`, '1',
+      [[R`0`, R`$\frac00$ ไม่ได้แปลว่า $0$`], [R`e`, R`โลปิตาล: $\frac{e^t}{1}\to e^0=1$`], [R`\infty`, R`โลปิตาล: $\frac{e^t}{1}\to1$`]], 'ลองทำด้วยตนเอง ข้อ 3',
+      {ok:R`โลปิตาล (ตัวแปรเดียว): $\frac{e^t}{1}\to1$`}),
+    radial(R`\dfrac{\ln\big(1+${k2}(x^2+y^2)\big)}{x^2+y^2}`, R`\frac{\ln(1+${k2}t)}{t}`, `${k2}`,
+      [[R`1`, R`โลปิตาล: $\frac{${k2}/(1+${k2}t)}{1}\to${k2}$`], [R`0`, R`$\frac00$ ไม่ได้แปลว่า $0$`], [R`\tfrac1{${k2}}`, R`ต้อง<b>คูณ</b> $${k2}$ ไม่ใช่หาร`]], 'อุดรู: ln',
+      {ok:R`โลปิตาล: $\frac{${k2}/(1+${k2}t)}{1}\to${k2}$`}),
+    radial(R`\dfrac{1-\cos(x^2+y^2)}{x^2+y^2}`, R`\frac{1-\cos t}{t}`, '0',
+      [[R`1`, R`นั่นคือลิมิตของ $\frac{\sin t}{t}$`], [R`\tfrac12`, R`นั่นคือลิมิตของ $\frac{1-\cos t}{t^2}$`], [R`\infty`, R`โลปิตาล: $\frac{\sin t}{1}\to0$`]], 'แบบฝึกหัด ข้อ 9(ค)',
+      {ok:R`โลปิตาล: $\frac{\sin t}{1}\to0$`}),
+    radial(R`\dfrac{1-\cos(x^2+y^2)}{(x^2+y^2)^2}`, R`\frac{1-\cos t}{t^2}`, R`\tfrac12`,
+      [[R`0`, R`ตัวส่วนเป็น $t^2$ ไม่ใช่ $t$`], [R`1`, R`โลปิตาลสองครั้ง: $\frac{\sin t}{2t}\to\frac12$`], [R`2`, R`กลับเศษส่วน`]], 'อุดรู: 1 − cos',
+      {ok:R`โลปิตาลสองครั้ง: $\frac{\sin t}{2t}\to\frac{\cos t}{2}\to\frac12$`}),
+    radial(R`\dfrac{x^2+y^2}{\sqrt{x^2+y^2+1}-1}`, R`\frac{t}{\sqrt{t+1}-1}`, '2',
+      [[R`1`, R`$\sqrt{t+1}+1\to1+1=2$`], [R`0`, R`$\frac00$ ไม่ได้แปลว่า $0$`], [R`\tfrac12`, 'กลับเศษส่วน']], 'แบบฝึกหัด ข้อ 11',
+      {q:'(คูณเศษและส่วนด้วยคอนจูเกต) ', ok:R`$\frac{t(\sqrt{t+1}+1)}{(t+1)-1}=\sqrt{t+1}+1\to2$`}),
+    { f:pw(R`\dfrac{x^3}{x^2+y^2}`, 'c'), kind:'แบบฝึกหัด ข้อ 9(ก)', verdict:true, steps:[
+      S('เลือกวิธี', R`ฟังก์ชันนี้ไม่ได้ขึ้นกับ $x^2+y^2$ ทั้งก้อน ควรหาลิมิตอย่างไร?`,
+        [R`ทฤษฎีบทบีบ: $\left|\dfrac{x^3}{x^2+y^2}\right|\le|x|$`, [R`ให้ $t=x^2+y^2$`, R`เศษ $x^3$ ไม่ได้เขียนในรูป $t$`],
+         [R`ตามแกน $x$ ได้ $x\to0$ จึงตอบ $0$`, ONEPATH], ['ใช้กฎของโลปิตาล', LHOP]], {text:true, ok:R`$\frac{x^2}{x^2+y^2}\le1$ จึงได้ $\left|\frac{x^3}{x^2+y^2}\right|\le|x|\to0$`}),
+      S('ลิมิต', R`$${LIM0}=\ ?$`, [R`0`, [R`1`, R`$|x|\to0$`], [R`\infty`, R`ถูกบีบด้วย $|x|\to0$`], [R`\text{ไม่มีค่า}`, 'ทฤษฎีบทบีบยืนยันว่ามีค่า']], {lbl:R`\lim f`, gate:2, pass:true}),
+      cStep('0') ]},
+    { f:pw(R`\dfrac{xy}{x^2+y^2}`, 'c'), kind:'มีค่า c เสมอหรือไม่?', verdict:false, steps:[
+      S('ตามเส้นทาง', R`ตามเส้นตรง $y=mx$ ลิมิตเท่ากับ`, [R`\frac{m}{1+m^2}`, [R`0`, R`ตัด $x^2$ ได้หมด ไม่เหลือ $x$`], [R`m`, R`ลืม $1+m^2$`], [R`\tfrac12`, R`ได้ $\tfrac12$ เฉพาะ $m=1$`]],
+        {ok:R`ค่าขึ้นกับ $m$ ลิมิตจึงไม่มีค่า`}),
+      S('หาค่า c', 'ค่า c ที่ทำให้ f ต่อเนื่องที่ (0,0) คือ',
+        ['ไม่มีค่า c ใดเลย เพราะลิมิตไม่มีค่า', [R`$c=\tfrac12$`, R`ได้ $\tfrac12$ เฉพาะเส้น $y=x$`], [R`$c=0$`, ONEPATH], [R`$c=\frac{m}{1+m^2}$`, 'c ต้องเป็นค่าคงตัว ไม่ขึ้นกับเส้นทาง']],
+        {text:true, gate:2, pass:false}) ],
+      msg:'รอยฉีกแบบนี้อุดไม่ได้ เพราะแต่ละทิศทางเข้าหาค่าต่างกัน ไม่มี c ค่าเดียวที่เชื่อมได้ทุกทิศ' },
+  ];
+  return shuffle(list).slice(0,6);
+}
+
+/* ---------- วอร์มอัพ: [คำถาม, ถูก, ...ตัวลวง] (ข้อความ) ---------- */
+const WARM = [
+ [R`$f$ ต่อเนื่องที่ $(a,b)$ ต้องเป็นจริงกี่ข้อจากเกณฑ์ 3 ข้อ?`, 'ครบทั้ง 3 ข้อ', ['ข้อ 2 ข้อเดียวก็พอ','ลิมิตมีค่าแต่ไม่เท่ากับค่าฟังก์ชันก็ไม่ต่อเนื่อง'], ['อย่างน้อย 2 ข้อ','ต้องครบทุกข้อ'], ['ข้อ 1 ข้อเดียวก็พอ','หาค่าได้ไม่พอ ลิมิตต้องมีและเท่ากันด้วย']],
+ [R`ถ้า $\lim_{(x,y)\to(a,b)}f$ มีค่า แต่ไม่เท่ากับ $f(a,b)$ แล้ว`, R`$f$ ไม่ต่อเนื่องที่ $(a,b)$ (ผิดข้อ 3)`, [R`$f$ ต่อเนื่องที่ $(a,b)$`, 'ต้องเท่ากันด้วย'], ['ผิดข้อ 2', 'ลิมิตมีค่า ข้อ 2 ผ่าน'], ['สรุปไม่ได้', 'สรุปได้ว่าไม่ต่อเนื่อง']],
+ [R`ถ้า $(a,b)$ ไม่อยู่ในโดเมนของ $f$ แล้ว`, R`$f$ ไม่ต่อเนื่องที่ $(a,b)$ ทันที (ผิดข้อ 1)`, ['ต้องตรวจลิมิตก่อนจึงจะสรุปได้', 'ข้อ 1 ไม่ผ่านก็สรุปได้เลย'], ['f ต่อเนื่องถ้าลิมิตมีค่า', 'ยังต้องหาค่า f(a,b) ได้ด้วย'], ['ผิดข้อ 3 เท่านั้น', 'ผิดตั้งแต่ข้อ 1']],
+ [R`$f(x,y)=x^3y-4xy^2+7$ ต่อเนื่องบนเซตใด?`, R`$\mathbb{R}^2$`, [R`$\{(x,y)\mid xy\neq0\}$`, 'พหุนามไม่มีตัวส่วน'], [R`$\mathbb{R}^2\setminus\{(0,0)\}$`, 'พหุนามต่อเนื่องทุกจุด'], [R`$\{(x,y)\mid x>0, y>0\}$`, 'ไม่มีรากหรือ ln']],
+ [R`$f(x,y)=\dfrac{x+y}{x^2+y^2+1}$ ต่อเนื่องบนเซตใด?`, R`$\mathbb{R}^2$ (ตัวส่วนไม่เป็นศูนย์เลย)`, [R`$\mathbb{R}^2\setminus\{(0,0)\}$`, R`ที่ $(0,0)$ ตัวส่วนเป็น $1$`], [R`$\{(x,y)\mid x\neq -y\}$`, 'ตัวเศษเป็นศูนย์ได้'], [R`$\{(x,y)\mid x^2+y^2>1\}$`, R`$x^2+y^2+1\ge1>0$ เสมอ`]],
+ [R`$f(x,y)=\dfrac{xy}{x^2-y^2}$ ต่อเนื่องบนเซตใด?`, R`$\{(x,y)\mid y\neq\pm x\}$`, [R`$\mathbb{R}^2\setminus\{(0,0)\}$`, R`$x^2-y^2=0$ ทั้งเส้น $y=\pm x$`], [R`$\{(x,y)\mid y\neq x\}$`, R`ลืมเส้น $y=-x$`], [R`$\{(x,y)\mid xy\neq0\}$`, 'ตัวเศษเป็นศูนย์ได้']],
+ [R`$f(x,y)=e^{x-y}\cos(xy)$ ต่อเนื่องบนเซตใด?`, R`$\mathbb{R}^2$`, [R`$\{(x,y)\mid x>y\}$`, R`$e^u$ ต่อเนื่องทุก $u$`], [R`$\{(x,y)\mid xy\neq0\}$`, R`$\cos$ ต่อเนื่องทุกค่า`], [R`$\mathbb{R}^2\setminus\{(0,0)\}$`, 'ไม่มีตัวส่วน']],
+ [R`$f(x,y)=\sqrt{x+y}$ ต่อเนื่องบนเซตใด?`, R`$\{(x,y)\mid x+y\ge0\}$`, [R`$\{(x,y)\mid x+y>0\}$`, R`$\sqrt0$ หาค่าได้`], [R`$\{(x,y)\mid x\ge0, y\ge0\}$`, R`เช่น $(3,-1)$ ก็ใช้ได้`], [R`$\mathbb{R}^2$`, 'รากของจำนวนลบหาค่าไม่ได้']],
+ [R`$f(x,y)=\ln(x^2+y^2)$ ต่อเนื่องบนเซตใด?`, R`$\mathbb{R}^2\setminus\{(0,0)\}$`, [R`$\mathbb{R}^2$`, R`$\ln0$ หาค่าไม่ได้`], [R`$\{(x,y)\mid x>0, y>0\}$`, R`$x^2+y^2>0$ ทุกจุดยกเว้นจุดกำเนิด`], [R`$\{(x,y)\mid x^2+y^2>1\}$`, R`$\ln u$ ต้องการแค่ $u>0$`]],
+ [R`ถ้า $f,g$ ต่อเนื่องที่ $(a,b)$ แล้ว $f/g$ ต่อเนื่องที่ $(a,b)$ เมื่อ`, R`$g(a,b)\neq0$`, [R`$f(a,b)\neq0$`, 'เงื่อนไขอยู่ที่ตัวส่วน'], ['เสมอ ไม่มีเงื่อนไข', 'ตัวส่วนเป็นศูนย์ไม่ได้'], [R`$g(a,b)>0$`, 'แค่ไม่เป็นศูนย์ก็พอ']],
+ [R`$h(g(x,y))$ ต่อเนื่องที่ $(a,b)$ เมื่อ`, R`$g$ ต่อเนื่องที่ $(a,b)$ และ $h$ ต่อเนื่องที่ $g(a,b)$`, [R`$h$ ต่อเนื่องที่ $(a,b)$`, R`$h$ เป็นฟังก์ชันตัวแปรเดียว ต้องดูที่ค่า $g(a,b)$`], [R`$g$ ต่อเนื่องที่ $(a,b)$ เท่านั้น`, R`$h$ ต้องต่อเนื่องที่ $g(a,b)$ ด้วย`], ['h และ g เป็นพหุนาม', 'ไม่จำเป็นต้องเป็นพหุนาม']],
+ [R`$f(x,y)=\dfrac{1}{x^2+y^2-9}$ ต่อเนื่องบนเซตใด?`, R`$\mathbb{R}^2$ ยกเว้นวงกลม $x^2+y^2=9$`, [R`$\{(x,y)\mid x^2+y^2>9\}$`, 'ตัวส่วนแค่ต้องไม่เป็นศูนย์'], [R`$\mathbb{R}^2\setminus\{(3,3)\}$`, 'ตัวส่วนเป็นศูนย์ทั้งวงกลม'], [R`$\mathbb{R}^2$ ยกเว้นวงกลม $x^2+y^2=3$`, R`รัศมีคือ $\sqrt9=3$ สมการคือ $x^2+y^2=9$`]],
+ [R`$f(x,y)=\ln(y-x^2)$ ต่อเนื่องบนเซตใด?`, R`$\{(x,y)\mid y>x^2\}$`, [R`$\{(x,y)\mid y\ge x^2\}$`, R`$\ln0$ หาค่าไม่ได้`], [R`$\{(x,y)\mid y<x^2\}$`, 'ผิดด้าน'], [R`$\{(x,y)\mid y\neq x^2\}$`, R`$\ln$ ต้องการค่าบวก`]],
+ ['จุดหนึ่งบนพื้นผิว “ลอย” ขึ้นไปอยู่ผิดที่ (ส่วนรอบ ๆ เรียบสนิท) ผิดเงื่อนไขข้อใด?', 'ข้อ 3: ลิมิตมีค่าแต่ไม่เท่ากับ f(a,b)', ['ข้อ 1: f(a,b) หาค่าไม่ได้', 'จุดนั้นมีค่า แต่ผิดที่'], ['ข้อ 2: ลิมิตไม่มีค่า', 'รอบ ๆ เรียบ ลิมิตจึงมีค่า'], ['ไม่ผิดข้อใด', 'ค่าที่จุดไม่ตรงกับลิมิต จึงไม่ต่อเนื่อง']],
+ ['พื้นผิวมี “รอยฉีก” ที่จุดหนึ่ง (เข้าใกล้จากคนละทิศได้ค่าต่างกัน) ผิดเงื่อนไขข้อใด?', 'ข้อ 2: ลิมิตไม่มีค่า', ['ข้อ 1', 'ไม่เกี่ยวกับค่าที่จุด'], ['ข้อ 3', 'ลิมิตไม่มีค่าตั้งแต่ข้อ 2'], ['ไม่ผิดข้อใด', 'คนละทิศได้คนละค่า ลิมิตไม่มีค่า']],
+ [R`ถ้าตามเส้นตรง <b>ทุกเส้น</b> ที่ผ่าน $(0,0)$ ได้ลิมิต $0$ และ $f(0,0)=0$ สรุปได้หรือไม่ว่า $f$ ต่อเนื่อง?`, R`ยังสรุปไม่ได้ เพราะเส้นโค้งอาจให้ค่าต่าง เช่น $\frac{xy^3}{x^2+y^6}$ ตาม $x=y^3$`, ['ได้ เพราะตรวจครบทุกเส้นตรงแล้ว', 'เส้นโค้งอาจให้ค่าต่าง (แบบฝึกหัดข้อ 10)'], ['ได้ เพราะ f(0,0) = 0', 'ต้องรู้ว่าลิมิตมีค่าจริงก่อน'], ['ไม่ต่อเนื่องแน่นอน', 'ยังไม่ได้พิสูจน์ว่าลิมิตไม่มีค่า']],
+ [R`$f(x,y)=\arctan\left(\dfrac{y}{x}\right)$ ต่อเนื่องบนเซตใด?`, R`$\{(x,y)\mid x\neq0\}$`, [R`$\mathbb{R}^2$`, R`ที่ $x=0$ ตัวส่วนเป็นศูนย์`], [R`$\{(x,y)\mid x>0\}$`, R`$\arctan$ ต่อเนื่องทุกค่า ต้องการแค่ $x\neq0$`], [R`$\mathbb{R}^2\setminus\{(0,0)\}$`, R`ตัดทั้งแกน $y$ (ทุกจุดที่ $x=0$)`]],
+];
+function makeWarm(){
+  return shuffle(WARM).slice(0,10).map(([q, ...o]) => ({
+    f:'', kind:'เกณฑ์และสมบัติของความต่อเนื่อง', steps:[ S('ตอบคำถาม', q, o, TX) ] }));
+}
+
+/* ---------- บอสเคมี ---------- */
+function gasProblem(T, V, round){
+  const Rg = 0.08206, P = Rg*T/V, P1 = Rg*(T+1)/V, dP = Rg/V;
+  const f4 = x => x.toFixed(4);
+  return {
+    f:R`P(T,V)=\dfrac{RT}{V}`, kind:`บอสเคมี รอบที่ ${round}: แก๊สอุดมคติ 1 mol`, icon:'🎈', verdict:true,
+    intro:R`<table><tr><th>สัญลักษณ์</th><th>ปริมาณ</th><th>หน่วย</th></tr>
+      <tr><td>$R$</td><td>ค่าคงตัวของแก๊ส $0.08206$</td><td>$\mathrm{L\cdot atm\cdot mol^{-1}\cdot K^{-1}}$</td></tr>
+      <tr><td>$T$</td><td>อุณหภูมิ</td><td>$\mathrm{K}$</td></tr>
+      <tr><td>$V$</td><td>ปริมาตร</td><td>$\mathrm{L}$</td></tr></table>`,
+    steps:[
+      S('โดเมนทางกายภาพ', R`โดเมนทางกายภาพของ $P(T,V)$ คือ`, [R`$T>0$ K และ $V>0$ L`,
+        [R`$V\neq0$ เท่านั้น`, R`นั่นคือโดเมนทางคณิตศาสตร์ ทางกายภาพ $T$ และ $V$ ต้องเป็นบวก`],
+        [R`$T\ge0$ และ $V\ge0$`, R`$V=0$ ทำให้ตัวส่วนเป็นศูนย์ และ $T=0$ K เป็นไปไม่ได้ทางกายภาพ`],
+        [R`ทุกคู่ $(T,V)$`, 'ปริมาตรและอุณหภูมิสัมบูรณ์ติดลบไม่ได้']], TX),
+      S('เหตุผล', R`ทำไม $P$ ต่อเนื่องบนโดเมนนี้?`, [R`เป็นฟังก์ชันตรรกยะ และตัวส่วน $V\neq0$`,
+        [R`เพราะ $R$ เป็นค่าคงตัว`, 'ค่าคงตัวไม่ได้ทำให้ต่อเนื่องเสมอไป ต้องดูโครงสร้างฟังก์ชัน'],
+        [R`เพราะ $P$ เป็นพหุนาม`, R`มีการหารด้วย $V$ จึงเป็นฟังก์ชันตรรกยะ`], ['เพราะแก๊สอุดมคติไม่เปลี่ยนสถานะ', 'เป็นเหตุผลทางเคมี ไม่ใช่ทางคณิตศาสตร์']], TX),
+      S('แทนค่า', R`$P(${T}\ \mathrm{K},\ ${V}\ \mathrm{L})=\ ?$`, [R`${f4(P)}\ \mathrm{atm}`,
+        [R`${f4(P*10)}\ \mathrm{atm}`, 'คำนวณผิดหลักทศนิยม'], [R`${f4(P/10)}\ \mathrm{atm}`, 'คำนวณผิดหลักทศนิยม'],
+        [R`${(8.314*T/V).toFixed(2)}\ \mathrm{atm}`, R`ใช้ $R=8.314\ \mathrm{J\cdot mol^{-1}\cdot K^{-1}}$ หน่วยไม่เข้ากับ L และ atm`]], {lbl:R`P`}),
+      S('เพิ่ม T 1 K', R`$P(${T+1}\ \mathrm{K},\ ${V}\ \mathrm{L})=\ ?$ และเปลี่ยนไปเท่าใด`, [R`${f4(P1)}\ \mathrm{atm},\ \Delta P\approx${dP.toFixed(4)}\ \mathrm{atm}`,
+        [R`${f4(P1)}\ \mathrm{atm},\ \Delta P\approx1\ \mathrm{atm}`, R`$\Delta P=\frac{R}{V}\cdot\Delta T$ ไม่ใช่ $1$`],
+        [R`${f4(P1)}\ \mathrm{atm},\ \Delta P\approx0.0821\ \mathrm{atm}`, R`ลืมหารด้วย $V=${V}$`],
+        [R`${f4(P+1)}\ \mathrm{atm},\ \Delta P=1\ \mathrm{atm}`, R`$T$ เพิ่ม 1 แต่ $P$ ไม่ได้เพิ่ม 1`]], {ok:R`$\Delta P=\dfrac{R}{V}\Delta T=\dfrac{0.08206}{${V}}(1)\approx${dP.toFixed(4)}$ atm`}),
+      S('แปลความหมาย', 'ผลนี้บอกอะไรเกี่ยวกับความต่อเนื่อง?', ['เปลี่ยน T เล็กน้อย P ก็เปลี่ยนเพียงเล็กน้อย ซึ่งคือความหมายของความต่อเนื่อง',
+        ['P ไม่ต่อเนื่อง เพราะค่าเปลี่ยนเมื่อ T เปลี่ยน', 'ต่อเนื่องไม่ได้แปลว่าค่าคงที่ แต่แปลว่าเปลี่ยนแบบไม่กระโดด'],
+        ['P กระโดดเมื่อ T ผ่านค่าจำนวนเต็ม', 'ไม่มีการกระโดด'], ['บอกไม่ได้ เพราะต้องตรวจทุกจุด', 'ฟังก์ชันตรรกยะต่อเนื่องบนโดเมนอยู่แล้ว ตัวเลขเป็นเพียงตัวอย่างประกอบ']], TX),
+    ],
+    msg:R`สมบัตินี้เป็นพื้นฐานของการประมาณค่าด้วยดิฟเฟอเรนเชียลรวมในบทที่ 2`,
+  };
+}
+const WATER = {
+  f:R`\rho(T,P)\ \ \text{(ความหนาแน่นของน้ำ, g/mL)}`, kind:'บอสเคมี: เส้นจุดเดือด', icon:'💧', verdict:false,
+  intro:R`ที่ความดัน $1$ atm และ $100\,{}^\circ\mathrm{C}$ น้ำที่เป็นของเหลวมีความหนาแน่นประมาณ $0.958$ g/mL แต่ไอน้ำมีความหนาแน่นประมาณ $0.0006$ g/mL`,
+  steps:[
+    S('ฝั่งของเหลว', R`ที่ $1$ atm เข้าใกล้ $100\,{}^\circ\mathrm{C}$ จากฝั่ง<b>ของเหลว</b> ($T<100\,{}^\circ\mathrm{C}$) ค่า $\rho$ เข้าใกล้`,
+      [R`0.958\ \mathrm{g/mL}`, [R`1.000\ \mathrm{g/mL}`, R`นั่นคือประมาณค่าที่ $4\,{}^\circ\mathrm{C}$`], [R`0.0006\ \mathrm{g/mL}`, 'นั่นคือฝั่งไอน้ำ'], [R`0.479\ \mathrm{g/mL}`, 'ไม่ใช่ค่าเฉลี่ย']], {lbl:R`\rho_{\text{liq}}`}),
+    S('ฝั่งไอน้ำ', R`เข้าใกล้จากฝั่ง<b>ไอน้ำ</b> ($T>100\,{}^\circ\mathrm{C}$) ค่า $\rho$ เข้าใกล้`,
+      [R`0.0006\ \mathrm{g/mL}`, [R`0.958\ \mathrm{g/mL}`, 'นั่นคือฝั่งของเหลว'], [R`0\ \mathrm{g/mL}`, 'ไอน้ำยังมีมวล ความหนาแน่นไม่เป็นศูนย์'], [R`0.479\ \mathrm{g/mL}`, 'ไม่ใช่ค่าเฉลี่ย']], {lbl:R`\rho_{\text{vap}}`}),
+    S('ด่าน 2', R`<b>ด่าน 2:</b> ลิมิตของ $\rho$ ที่จุด $(100\,{}^\circ\mathrm{C},\ 1\ \mathrm{atm})$ มีค่าหรือไม่?`,
+      ['ไม่มีค่า เพราะสองเส้นทางให้ค่าต่างกัน', [R`มีค่า $\approx0.479$ (ค่าเฉลี่ย)`, 'ลิมิตไม่ใช่ค่าเฉลี่ย'],
+       [R`มีค่า $=0.958$ เพราะน้ำส่วนใหญ่เป็นของเหลว`, 'ลิมิตต้องเท่ากันทุกเส้นทาง'], ['ยังสรุปไม่ได้ ต้องลองเส้นทางที่สาม', 'สองเส้นทางที่ให้ค่าต่างกันก็เพียงพอ']],
+      {text:true, gate:2, pass:false}),
+    S('คำตัดสิน', 'สรุปผลการตรวจ',
+      [R`$\rho$ ไม่ต่อเนื่องตามเส้นจุดเดือด (ผิดข้อ 2) ซึ่งคือการเปลี่ยนสถานะ`,
+       [R`$\rho$ ต่อเนื่อง เพราะเป็นสมบัติทางกายภาพ`, 'สมบัติทางกายภาพกระโดดได้เมื่อเปลี่ยนสถานะ'],
+       [R`$\rho$ ไม่ต่อเนื่องทุกจุด`, 'ไม่ต่อเนื่องเฉพาะบนเส้นจุดเดือด ภายในแต่ละสถานะเปลี่ยนแบบต่อเนื่อง'],
+       [R`$\rho$ ไม่ต่อเนื่อง (ผิดข้อ 1)`, 'ปัญหาคือค่ากระโดด ลิมิตจึงไม่มีค่า']], TX) ],
+  msg:'การเปลี่ยนสถานะคือ “รอยฉีก” บนพื้นผิว ρ(T,P) ข้ามเส้นนี้เมื่อใด ค่าความหนาแน่นจะกระโดดทันที',
+};
+function makeChem(){
+  const T2 = pick([280,320,350]), V2 = pick([5,20,25]);
+  return [gasProblem(300, 10, 1), WATER, gasProblem(T2, V2, 3)];
+}
+
+/* ---------- โหมดเกม ---------- */
+const MODES = [
+  {id:'warm', ico:'⚡', name:'วอร์มอัพ: เกณฑ์และสมบัติ', desc:'นิยาม 3 ข้อ สมบัติของฟังก์ชันต่อเนื่อง และเซตที่ต่อเนื่อง 10 ข้อ จับเวลาข้อละ 25 วินาที', hearts:3, timer:25, make:makeWarm},
+  {id:'inspect', ico:'🔍', name:'ตรวจ 3 ด่าน', desc:'ฟังก์ชันนิยามเป็นช่วง — ตรวจ f(a,b) → ลิมิต → เท่ากันหรือไม่ แล้วตัดสินว่าต่อเนื่องหรือไม่', hearts:5, make:()=>shuffle(INSPECT).slice(0,5)},
+  {id:'map', ico:'🗺️', name:'แผนที่ความต่อเนื่อง', desc:'หาเงื่อนไขที่ทำให้ f ต่อเนื่อง แล้วเลือกภาพบริเวณบนระนาบ xy ให้ถูก (เส้นทึบ/เส้นประ)', hearts:5, make:makeMap, brief:MAP_BRIEF},
+  {id:'fill', ico:'🕳️', name:'อุดรู: หาค่า c', desc:'เลือก c ให้ f(0,0) = ลิมิต — แปลงเป็นลิมิตตัวแปรเดียว ทฤษฎีบทบีบ และกรณีที่ไม่มี c', hearts:5, make:makeFill},
+  {id:'chem', ico:'⚗️', name:'บอสเคมี', desc:'แก๊สอุดมคติ P = RT/V ต่อเนื่องบนโดเมนทางกายภาพ และความหนาแน่นของน้ำที่กระโดดบนเส้นจุดเดือด (3 รอบ)', hearts:4, make:makeChem},
+];
+
+/* ============================================================
+   ตัวช่วย
+   ============================================================ */
+const $ = id => document.getElementById(id);
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function T(s, display=false){
+  if(window.katex) return katex.renderToString(s, {throwOnError:false, displayMode:display, strict:false});
+  return `<code>${esc(s)}</code>`;
+}
+function rich(s){ return String(s).split('$').map((p,i) => i%2 ? T(p) : p).join(''); }
+function renderStaticTex(root=document){ root.querySelectorAll('[data-tex]').forEach(el => el.innerHTML = T(el.dataset.tex)); }
+const optHtml = (st, v) => st.img ? v : st.text ? rich(v) : T(R`\displaystyle ` + v);
+
+/* ---------- สถิติ ---------- */
+const BEST_KEY = 'cal2-game-1-7-best';
+const loadBest = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch(e){ return {}; } };
+function saveBest(id, score, stars){
+  const b = loadBest(), o = b[id] || {score:0, stars:0};
+  b[id] = {score:Math.max(o.score,score), stars:Math.max(o.stars,stars)};
+  try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch(e){}
+}
+function resetBest(){ if(confirm('ล้างคะแนนสูงสุดทั้งหมด?')){ try{localStorage.removeItem(BEST_KEY);}catch(e){} renderMenu(); } }
+const starStr = n => '★'.repeat(n) + '☆'.repeat(3-n);
+
+/* ============================================================
+   หน้าจอ
+   ============================================================ */
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id===id)); window.scrollTo(0,0); }
+
+function renderMenu(){
+  const best = loadBest();
+  $('modes').innerHTML = MODES.map(m => {
+    const b = best[m.id];
+    return `<button class="mode" onclick="startMode('${m.id}')">
+      <div class="ico">${m.ico}</div><h3>${m.name}</h3><p>${esc(m.desc)}</p>
+      <div class="best">${b ? `สถิติ: <span class="stars">${starStr(b.stars)}</span> · ${b.score} คะแนน` : 'ยังไม่เคยเล่น'}</div>
+    </button>`;
+  }).join('');
+  show('menu');
+}
+
+let G = null;
+const cur = () => G.problems[G.pi];
+
+function startMode(id){
+  const mode = MODES.find(m => m.id===id);
+  G = {mode, problems:mode.make(), pi:0, si:0, hearts:mode.hearts, score:0, combo:0, maxCombo:0,
+       firstTry:0, steps:0, mistakes:[], wrongNow:false, hintUsed:false, locked:false, timerId:null, got:[], gates:{}};
+  $('modeTitle').textContent = mode.ico + ' ' + mode.name;
+  if(mode.brief){
+    $('briefTitle').textContent = mode.ico + ' ' + mode.name + ' — อ่านก่อนเริ่ม';
+    $('briefBody').innerHTML = rich(mode.brief);
+    show('brief'); $('briefGo').focus();
+    return;
+  }
+  beginPlay();
+}
+function beginPlay(){ show('play'); startProblem(); }
+function confirmQuit(){ if(confirm('ออกไปที่เมนู? ความคืบหน้ารอบนี้จะหายไป')){ stopTimer(); G=null; renderMenu(); } }
+
+function updateHud(){
+  $('prog').textContent = `โจทย์ ${G.pi+1}/${G.problems.length}`;
+  $('hearts').textContent = '❤️'.repeat(Math.max(G.hearts,0)) + '🤍'.repeat(G.mode.hearts - Math.max(G.hearts,0));
+  $('combo').textContent = `🔥 ×${G.combo}`;
+  $('score').textContent = `${G.score} คะแนน`;
+}
+
+function startProblem(){
+  const p = cur();
+  G.si = 0; G.got = []; G.gates = {}; G.hintUsed = false;
+  $('pkind').textContent = p.kind || G.mode.name;
+  $('pfx').innerHTML = p.f ? T(p.f, false) : '';
+  $('pintro').innerHTML = p.intro ? rich(p.intro) : '';
+  $('pintro').style.display = p.intro ? 'block' : 'none';
+  $('hintBtn').disabled = false; $('hintBtn').textContent = '💡 คำใบ้ (−30)';
+  $('qarea').style.display = 'block'; $('done').style.display = 'none';
+  renderSurface(); renderGates(); renderGot(); renderStep(); updateHud();
+}
+
+/* ---------- พื้นผิว: รูเล็กลงตามจำนวนขั้นที่ตอบถูก ---------- */
+function renderSurface(state='work'){
+  const p = cur(), N = p.steps.length, h = state==='work' ? 1 - G.si/N : 0;
+  const A=[28,52], B=[188,22], C=[244,102], D=[72,140];
+  const lerp = (P,Q,t) => [P[0]+(Q[0]-P[0])*t, P[1]+(Q[1]-P[1])*t];
+  let mesh = '';
+  for(let k=1;k<6;k++){ const t=k/6;
+    const [a,b]=[lerp(A,B,t),lerp(D,C,t)], [c,d]=[lerp(A,D,t),lerp(B,C,t)];
+    mesh += `<path d="M${a} Q${lerp(a,b,.5)[0]},${lerp(a,b,.5)[1]+6} ${b}" /><path d="M${c} L${d}" />`; }
+  const cx = 136, cy = 81;
+  let mark = '';
+  if(state==='work' && h > 0)
+    mark = `<ellipse cx="${cx}" cy="${cy}" rx="${8+30*h}" ry="${4+15*h}" fill="url(#pit)" stroke="#3c3c46" stroke-width="1.5"/>`;
+  if(state==='bad')
+    mark = `<path d="M96 60 L114 74 L106 82 L128 90 L120 98 L146 108 L140 116 L168 126" fill="none" stroke="#c0392b" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="${cx}" cy="${cy}" r="7" fill="#fff" stroke="#c0392b" stroke-width="3"/>`;
+  if(state==='ok')
+    mark = `<circle cx="${cx}" cy="${cy}" r="6" fill="#1f8a4c"/><text x="${cx+12}" y="${cy-8}" font-size="22">✨</text>`;
+  $('surf').innerHTML = `<svg viewBox="0 0 270 160" role="img" aria-label="พื้นผิว">
+    <defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe3e6"/><stop offset="1" stop-color="#7fbfc6"/></linearGradient>
+      <radialGradient id="pit"><stop offset="0" stop-color="#15151b"/><stop offset="1" stop-color="#4a4a55"/></radialGradient></defs>
+    <path d="M${A} Q108,30 ${B} L${C} Q160,128 ${D} Z" fill="url(#sg)" stroke="#0b5560" stroke-width="2"/>
+    <g fill="none" stroke="rgba(11,85,96,.35)" stroke-width="1">${mesh}</g>${mark}</svg>`;
+  const cap = $('surfCap');
+  cap.className = 'surf-cap' + (state==='work' ? '' : ' ' + state);
+  cap.textContent = state==='ok' ? 'พื้นผิวเรียบสนิท ไม่มีรู ไม่มีรอยฉีก ✅'
+                  : state==='bad' ? 'พบรู/รอยฉีก ณ จุดนี้ — ไม่ต่อเนื่อง'
+                  : `ปะรอยรั่วแล้ว ${G.si}/${N} ชิ้น`;
+}
+const GATE_NAMES = {1:R`$f(a,b)$ หาค่าได้`, 2:'ลิมิตมีค่า', 3:R`ลิมิต $=f(a,b)$`};
+function renderGates(final=false, flash=0){
+  const p = cur();
+  if(!p.steps.some(s => s.gate)){ $('gates').innerHTML = ''; $('gates').style.display = 'none'; return; }
+  $('gates').style.display = 'block';
+  $('gates').innerHTML = '<h4 class="muted" style="margin:.1em 0;font-family:Kanit;font-weight:500">ด่านตรวจ</h4>' + [1,2,3].map(n => {
+    const r = G.gates[n];
+    const cls = r === true ? 'pass' : r === false ? 'fail' : final ? 'skip' : '';
+    const ic = r === true ? '✅' : r === false ? '❌' : final ? '➖' : '⬜';
+    return `<div class="gate ${cls}"><span class="ic${flash===n?' stamp':''}">${ic}</span><span>ด่าน ${n}: ${rich(GATE_NAMES[n])}</span></div>`;
+  }).join('');
+}
+function renderGot(){
+  $('got').innerHTML = G.got.length ? `<h4>สิ่งที่ได้</h4>` + G.got.map(s => `<div class="line">${s}</div>`).join('') : '';
+}
+function renderRoadmap(){
+  const p = cur();
+  if(p.steps.length < 2){ $('roadmap').innerHTML = ''; return; }
+  $('roadmap').innerHTML = p.steps.map((st,i) => {
+    const c = i < G.si ? 'past' : i === G.si ? 'now' : '';
+    return `<span class="chip ${c}">${i < G.si ? '✔' : i+1} ${esc(st.tag)}</span>`;
+  }).join('<span class="arr">→</span>');
+}
+function renderStep(){
+  const p = cur(), st = p.steps[G.si];
+  G.wrongNow = false; G.locked = false;
+  $('qstep').textContent = `ขั้นที่ ${G.si+1} จาก ${p.steps.length} · ${st.tag}`;
+  renderRoadmap();
+  $('qtext').innerHTML = rich(st.q);
+  const opts = shuffle(st.opts.map((o,i) => i===0 ? {v:o, ok:true} : {v:o[0], why:o[1], ok:false}));
+  G.opts = opts;
+  $('opts').innerHTML = opts.map((o,i) =>
+    `<button class="opt${st.img?' img':''}" data-i="${i}"><span class="k">${i+1}</span><span>${optHtml(st, o.v)}</span></button>`).join('');
+  $('opts').querySelectorAll('.opt').forEach(b => b.onclick = () => choose(+b.dataset.i));
+  const fb = $('fb'); fb.className = 'feedback'; fb.innerHTML = '';
+  startTimer();
+}
+
+const DEF_WHY = 'ยังไม่ถูก ลองอีกครั้ง (กด 💡 คำใบ้ เพื่อดูสรุปนิยามและทฤษฎีบท)';
+function choose(i){
+  if(!G || G.locked) return;
+  const btn = $('opts').children[i], o = G.opts[i], p = cur(), st = p.steps[G.si];
+  if(!btn || btn.disabled) return;
+  const fb = $('fb');
+  if(o.ok){
+    G.locked = true; stopTimer();
+    btn.classList.add('correct');
+    G.steps++;
+    let gain;
+    if(!G.wrongNow){ G.firstTry++; G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+      gain = 100 + 20*Math.min(G.combo-1, 10) + G.timeBonus(); }
+    else gain = 30;
+    G.score += gain;
+    fb.className = 'feedback ok';
+    fb.innerHTML = `✔ ถูกต้อง! +${gain}` + (G.combo>=3 && !G.wrongNow ? ` · คอมโบ ${G.combo}!` : '')
+      + (st.ok ? `<div class="why">เพราะ ${rich(st.ok)}</div><button class="btn" id="stepNext">ต่อไป →</button>` : '');
+    if(st.img) G.got.push(o.v);
+    else if(st.lbl) G.got.push(T(`${st.lbl}=${o.v}`));
+    if(st.gate){ G.gates[st.gate] = st.pass; renderGates(false, st.gate); }
+    renderSurface();
+    const hole = $('surf').querySelector('ellipse');
+    if(hole){ const N = p.steps.length, h = 1-(G.si+1)/N; hole.setAttribute('rx', 8+30*h); hole.setAttribute('ry', 4+15*h); }
+    updateHud();
+    if(st.ok){ const b = $('stepNext'); b.onclick = () => { b.disabled = true; nextStep(); }; b.focus(); }
+    else setTimeout(nextStep, 800);
+  } else {
+    btn.classList.add('wrong'); btn.disabled = true;
+    $('qcard').classList.remove('shake'); void $('qcard').offsetWidth; $('qcard').classList.add('shake');
+    loseHeart(st, o.v, o.why || DEF_WHY);
+    fb.className = 'feedback bad';
+    fb.innerHTML = '✘ ' + rich(o.why || DEF_WHY);
+    if(G.hearts <= 0){ G.locked = true; stopTimer(); revealCorrect(); setTimeout(() => endGame(false), 1800); }
+  }
+}
+
+function loseHeart(st, picked, why){
+  G.hearts--; G.combo = 0; G.wrongNow = true;
+  G.mistakes.push({f:cur().f, q:st.q, picked, why, correct:st.opts[0], st});
+  updateHud();
+}
+function revealCorrect(){
+  [...$('opts').children].forEach((b,i) => { if(G.opts[i].ok) b.classList.add('reveal'); b.disabled = true; });
+}
+function nextStep(){
+  if(!G) return;
+  G.si++;
+  renderGot();
+  if(G.si >= cur().steps.length){ problemDone(); return; }
+  renderSurface(); renderStep();
+}
+
+function problemDone(){
+  stopTimer();
+  const p = cur(), bad = p.verdict === false;
+  renderSurface(bad ? 'bad' : 'ok'); renderGates(true); renderRoadmap();
+  const isLast = G.pi >= G.problems.length-1;
+  const title = G.mode.id === 'warm' ? '✔ ผ่าน!' : bad ? '🚧 ตรวจเสร็จ: พบจุดไม่ต่อเนื่อง' :
+                G.mode.id === 'fill' ? '🕳️ อุดรูสำเร็จ!' : '✅ ตรวจเสร็จ: พื้นผิวเรียบสนิท';
+  $('qarea').style.display = 'none';
+  const d = $('done'); d.style.display = 'block';
+  d.innerHTML = `<h2>${title}</h2>
+    ${p.msg ? `<p>${rich(p.msg)}</p>` : ''}
+    <button class="btn" id="nextBtn">${isLast ? 'ดูผลสรุป →' : 'โจทย์ถัดไป →'}</button>`;
+  $('nextBtn').onclick = () => { if(isLast) endGame(true); else { G.pi++; startProblem(); } };
+  $('nextBtn').focus();
+}
+
+/* ---------- จับเวลา (เฉพาะโหมดวอร์มอัพ) ---------- */
+function startTimer(){
+  stopTimer();
+  G.timeBonus = () => 0;
+  const lim = G.mode.timer;
+  $('timer').style.display = lim ? 'block' : 'none';
+  if(!lim) return;
+  const t0 = Date.now();
+  const left = () => Math.max(0, lim - (Date.now()-t0)/1000);
+  G.timeBonus = () => Math.round(left()*4);
+  $('timerBar').style.width = '100%';
+  G.timerId = setInterval(() => {
+    const l = left();
+    $('timerBar').style.width = (l/lim*100) + '%';
+    if(l <= 0){ stopTimer(); timeout(); }
+  }, 100);
+}
+function stopTimer(){ if(G && G.timerId){ clearInterval(G.timerId); G.timerId = null; } }
+function timeout(){
+  if(G.locked) return;
+  G.locked = true;
+  const st = cur().steps[G.si];
+  loseHeart(st, '(หมดเวลา)', 'หมดเวลา — ทบทวนหัวข้อนี้อีกครั้ง');
+  G.steps++;
+  revealCorrect();
+  $('fb').className = 'feedback bad';
+  $('fb').innerHTML = '⏰ หมดเวลา! คำตอบที่ถูกแสดงด้วยกรอบเส้นประ';
+  if(G.hearts <= 0) setTimeout(() => endGame(false), 1800);
+  else setTimeout(nextStep, 1800);
+}
+
+function useHint(){
+  if(!G.hintUsed){ G.hintUsed = true; G.score = Math.max(0, G.score-30); updateHud();
+    $('hintBtn').textContent = '💡 คำใบ้ (ใช้แล้ว)'; }
+  openFormulas();
+}
+
+/* ---------- สรุปผล ---------- */
+function endGame(won){
+  stopTimer();
+  const acc = G.steps ? G.firstTry / G.steps : 0;
+  const stars = !won ? 0 : acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
+  saveBest(G.mode.id, G.score, stars);
+  const mist = G.mistakes.map(m => `<div class="card mist">
+      ${m.f ? `<div class="row"><span class="lab">โจทย์</span>${T(m.f)}</div>` : ''}
+      <div class="row"><span class="lab">คำถาม</span>${rich(m.q)}</div>
+      <div class="row"><span class="lab">คุณเลือก</span>${m.picked==='(หมดเวลา)' ? 'หมดเวลา' : optHtml(m.st, m.picked)}</div>
+      <div class="row"><span class="lab">เหตุผล</span>${rich(m.why)}</div>
+      <div class="row"><span class="lab">คำตอบที่ถูก</span>${optHtml(m.st, m.correct)}</div>
+    </div>`).join('');
+  $('summary').innerHTML = `
+    <div class="sum-head">
+      <h1>${won ? '🏆 ผ่านด่าน!' : '💔 หัวใจหมดแล้ว'}</h1>
+      <div class="stars">${starStr(stars)}</div>
+      <div class="muted">${G.mode.ico} ${G.mode.name}</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>${G.score}</b>คะแนน</div>
+      <div class="stat"><b>${Math.round(acc*100)}%</b>ตอบถูกครั้งแรก</div>
+      <div class="stat"><b>${G.maxCombo}</b>คอมโบสูงสุด</div>
+      <div class="stat"><b>${G.mistakes.length}</b>ครั้งที่ตอบผิด</div>
+    </div>
+    <div class="menu-foot" style="margin-bottom:16px">
+      <button class="btn" onclick="startMode('${G.mode.id}')">เล่นอีกครั้ง</button>
+      <button class="btn ghost" onclick="renderMenu()">กลับเมนู</button>
+    </div>
+    ${G.mistakes.length ? `<h2>ทบทวนข้อที่พลาด</h2>${mist}` : '<p style="text-align:center">ไม่พลาดเลยสักข้อ ยอดเยี่ยม! 🎉</p>'}`;
+  show('summary');
+}
+
+/* ---------- สรุปนิยามและทฤษฎีบท ---------- */
+const FORM = R`
+<h3>นิยาม: ความต่อเนื่อง</h3>
+<p>$f$ <b>ต่อเนื่องที่จุด</b> $(a,b)$ เมื่อเป็นจริงครบทั้ง 3 ข้อ</p>
+<ol><li>$f(a,b)$ หาค่าได้</li><li>$\displaystyle\lim_{(x,y)\to(a,b)}f(x,y)$ มีค่า</li><li>$\displaystyle\lim_{(x,y)\to(a,b)}f(x,y)=f(a,b)$</li></ol>
+<p>และ $f$ <b>ต่อเนื่องบน</b> $D$ เมื่อ $f$ ต่อเนื่องที่ทุกจุดของ $D$</p>
+<h3>ทฤษฎีบท: สมบัติของฟังก์ชันต่อเนื่อง</h3>
+<ol><li>ถ้า $f,g$ ต่อเนื่องที่ $(a,b)$ แล้ว $f\pm g$, $cf$, $fg$ ต่อเนื่องที่ $(a,b)$ และ $f/g$ ต่อเนื่องที่ $(a,b)$ เมื่อ $g(a,b)\neq0$</li>
+<li>พหุนามสองตัวแปรต่อเนื่องบน $\mathbb{R}^2$ และฟังก์ชันตรรกยะต่อเนื่องบนโดเมนของมัน</li>
+<li>(ฟังก์ชันประกอบ) ถ้า $g$ ต่อเนื่องที่ $(a,b)$ และ $h$ เป็นฟังก์ชันตัวแปรเดียวที่ต่อเนื่องที่ $g(a,b)$ แล้ว $h(g(x,y))$ ต่อเนื่องที่ $(a,b)$</li></ol>
+<h3>เครื่องมือหาลิมิต (หัวข้อ 1.4–1.6)</h3>
+<ul><li><b>แทนค่าตรง/จัดรูป</b>: แยกตัวประกอบ คูณคอนจูเกต</li>
+<li><b>ตามเส้นทาง</b> ($y=mx$, $y=kx^2$, แกน $x$, แกน $y$): ถ้าสองเส้นทางให้ค่าต่างกัน ลิมิต<b>ไม่มีค่า</b> (ใช้พิสูจน์ว่ามีค่าไม่ได้)</li>
+<li><b>ทฤษฎีบทบีบ</b>: ถ้า $|f(x,y)-L|\le g(x,y)$ และ $g\to0$ แล้ว $f\to L$ ใช้บ่อย: $\frac{x^2}{x^2+y^2}\le1$</li>
+<li><b>พิกัดเชิงขั้ว</b>: $x=r\cos\theta,\ y=r\sin\theta,\ x^2+y^2=r^2$ ถ้าได้ผลที่ถูกบีบด้วยฟังก์ชันของ $r$ ที่ $\to0$ ลิมิตเป็น $0$</li>
+<li><b>แปลงเป็นตัวแปรเดียว</b>: $t=x^2+y^2\to0^+$ เช่น $\frac{\sin t}{t}\to1$, $\frac{e^t-1}{t}\to1$, $\frac{1-\cos t}{t}\to0$, $\frac{\ln(1+t)}{t}\to1$</li></ul>
+<h3>เซตที่ต่อเนื่องและการอ่านภาพ</h3>
+<ul><li>ตัวส่วน $\neq0$ · $\sqrt{u}$: $u\ge0$ (ขอบรวม เส้นทึบ) · $\ln u$: $u>0$ (ขอบไม่รวม เส้นประ)</li>
+<li>วงกลมโปร่ง ○ = จุดที่ถูกตัดออก</li></ul>
+<p class="muted">ข้อควรระวัง: การแสดงว่าฟังก์ชันต่อเนื่องที่จุดใดต้องตรวจครบทั้ง 3 ข้อ ฟังก์ชันที่ลิมิตมีค่าแต่ไม่เท่ากับค่าฟังก์ชันก็ไม่ต่อเนื่อง</p>`;
+function openFormulas(){ $('fbody').innerHTML = rich(FORM); $('fmodal').classList.add('on'); }
+function closeFormulas(){ $('fmodal').classList.remove('on'); }
+
+/* ---------- แป้นพิมพ์ ---------- */
+document.addEventListener('keydown', e => {
+  if($('fmodal').classList.contains('on')){ if(e.key==='Escape') closeFormulas(); return; }
+  if($('brief').classList.contains('on') && e.key==='Enter'){ e.preventDefault(); beginPlay(); return; }
+  if(!$('play').classList.contains('on') || !G) return;
+  if(/^[1-4]$/.test(e.key) && $('qarea').style.display !== 'none') choose(+e.key-1);
+  if(e.key==='Enter' && $('stepNext') && !$('stepNext').disabled && $('qarea').style.display !== 'none'){ e.preventDefault(); $('stepNext').click(); return; }
+  if(e.key==='Enter' && $('nextBtn') && $('done').style.display !== 'none'){ e.preventDefault(); $('nextBtn').click(); }
+});
+
+window.addEventListener('load', () => { renderStaticTex(); renderMenu(); });
+</script>
+</body>
+</html>
